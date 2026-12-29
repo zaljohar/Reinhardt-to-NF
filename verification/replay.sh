@@ -11,7 +11,11 @@ run() {
   local name=$1
   shift
   echo "Running $name"
-  if "$@" >"$out/$name.log" 2>&1; then
+  printf 'Command %q ' "$1" >"$out/$name.log"
+  printf '%q ' "${@:2}" >>"$out/$name.log"
+  echo >>"$out/$name.log"
+  if "$@" >>"$out/$name.log" 2>&1; then
+    echo "PASS $name (exit 0)" >>"$out/$name.log"
     echo "PASS $name" >>"$out/replay-status.txt"
   else
     echo "FAIL $name" >>"$out/replay-status.txt"

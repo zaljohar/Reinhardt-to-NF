@@ -9,7 +9,11 @@ run() {
   local name=$1
   shift
   echo "Running $name"
-  if "$@" >"$out/$name.log" 2>&1; then
+  printf 'Command %q ' "$1" >"$out/$name.log"
+  printf '%q ' "${@:2}" >>"$out/$name.log"
+  echo >>"$out/$name.log"
+  if "$@" >>"$out/$name.log" 2>&1; then
+    echo "PASS $name (exit 0)" >>"$out/$name.log"
     echo "PASS $name" >>"$out/status.txt"
   else
     echo "FAIL $name" >>"$out/status.txt"
@@ -36,6 +40,7 @@ for set in endpoints safe; do
   if [[ $set == safe ]]; then list=safe; fi
   mapfile -t roots < "$list.txt"
   leanexport Audits -- "${roots[@]}" > "$set.ndjson" 2>"$set-export.log"
+  sha256sum "$set.ndjson" >>"$set-export.log"
 done
 run coverage python3 ../verification/check_exports.py
 read -ra prim <prim.txt
@@ -43,6 +48,7 @@ sed '/^theorem transfer/,/^  Review.dependencies U/c\theorem transfer : True := 
 for mod in Challenge Solution Control; do
   run "compile-$mod" lean --trust=0 -o "$mod.olean" "$mod.lean"
   leanexport "$mod" -- Frozen.transfer Frozen.shift Frozen.graph "${prim[@]}" >"$mod.ndjson" 2>"$mod-export.log"
+  sha256sum "$mod.ndjson" >>"$mod-export.log"
 done
 sha256sum *.ndjson > exports.sha256
 bash ../verification/replay.sh

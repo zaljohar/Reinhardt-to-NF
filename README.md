@@ -30,3 +30,5 @@ bash verify.sh
 The [workflow](.github/workflows/verification.yml) runs on push, pull request and manual dispatch. Each run uploads the available report directory, including logs, checksums, the semantic review, both proof exports and the three comparison inputs. Incomplete checks have no passing result. The evidence directory records the local review. Rebuilding writes new outputs under report/.
 
 The inventory, comparison scaffolding and private mount helper adapt the verification approach and code in [zaljohar/boffaMac-to-NF](https://github.com/zaljohar/boffaMac-to-NF/tree/main/Boffa-MacLane-to-NF/verification).
+
+After uploading, Actions downloads the archive and checks the commit, logs, expected rejections, theorem coverage and export digests. Run `python3 verification/check_artifact.py PATH_TO_EXTRACTED_REPORT "$(git rev-parse HEAD)"` to repeat this check against the same checkout.
