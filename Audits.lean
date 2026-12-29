@@ -1,3 +1,4 @@
+import Stress
 import Consistency
 import ZFRtoNF
 import ReinhardtToNF

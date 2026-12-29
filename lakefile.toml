@@ -34,3 +34,12 @@ name = "Completeness"
 
 [[lean_lib]]
 name = "Consistency"
+
+[[lean_lib]]
+name = "PlainZFR"
+
+[[lean_lib]]
+name = "ScopedNF"
+
+[[lean_lib]]
+name = "Stress"

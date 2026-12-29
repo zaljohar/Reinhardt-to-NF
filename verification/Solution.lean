@@ -7,7 +7,9 @@ run_cmd Lean.Elab.Command.liftCoreM do
                 (`Frozen.graph, ``RNF.nf_from_shift),
                 (`Frozen.consistency, ``Transfer.conNF_of_conZFR),
                 (`Frozen.expanded, ``Transfer.no_refutation_transfer),
-                (`Frozen.finiteTransfer, ``Transfer.finite_contradiction_transfer)]
+                (`Frozen.finiteTransfer, ``Transfer.finite_contradiction_transfer),
+                (`Frozen.plain, ``Plain.sentences),
+                (`Frozen.scoped, ``CrossNF.sentences)]
   for (aliasName, original) in pairs do
     let .thmInfo t ← getConstInfo original | throwError "Expected a theorem"
     addDecl <| .thmDecl {

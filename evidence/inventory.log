@@ -7,9 +7,12 @@ Module Realization | kernel records 24 | extra compiler names 16
 Module Completeness | kernel records 10 | extra compiler names 0
 Module ZFRtoNF | kernel records 1287 | extra compiler names 1010
 Module Consistency | kernel records 220 | extra compiler names 39
+Module PlainZFR | kernel records 199 | extra compiler names 30
+Module ScopedNF | kernel records 63 | extra compiler names 17
+Module Stress | kernel records 8 | extra compiler names 0
 Module ReinhardtToNF | kernel records 430 | extra compiler names 94
 Module Audits | kernel records 36 | extra compiler names 2
-Project modules 10 | safe records 2107 | theorems 1233 | private 98 | unsafe or partial 22 | extra compiler names 1187
+Project modules 13 | safe records 2369 | theorems 1413 | private 139 | unsafe or partial 30 | extra compiler names 1234
 EXCLUDED_UNSAFE_OR_PARTIAL	Ground.Node.ctorIdx._impl
 EXCLUDED_UNSAFE_OR_PARTIAL	ZR.Tm.ctorIdx._impl
 EXCLUDED_UNSAFE_OR_PARTIAL	ZR.Tm.ren._unsafe_rec
@@ -26,13 +29,21 @@ EXCLUDED_UNSAFE_OR_PARTIAL	NFdef.Fm.ctorIdx._impl
 EXCLUDED_UNSAFE_OR_PARTIAL	Transfer.tr._unsafe_rec
 EXCLUDED_UNSAFE_OR_PARTIAL	Transfer.nf._unsafe_rec
 EXCLUDED_UNSAFE_OR_PARTIAL	Transfer.trTerm._unsafe_rec
+EXCLUDED_UNSAFE_OR_PARTIAL	Plain.sat._unsafe_rec
+EXCLUDED_UNSAFE_OR_PARTIAL	Plain.inject._unsafe_rec
+EXCLUDED_UNSAFE_OR_PARTIAL	Plain.eraseT._unsafe_rec
+EXCLUDED_UNSAFE_OR_PARTIAL	Plain.base._unsafe_rec
+EXCLUDED_UNSAFE_OR_PARTIAL	Plain.erase._unsafe_rec
+EXCLUDED_UNSAFE_OR_PARTIAL	Plain.Form.ctorIdx._impl
+EXCLUDED_UNSAFE_OR_PARTIAL	CrossNF.holds._unsafe_rec
+EXCLUDED_UNSAFE_OR_PARTIAL	CrossNF.Scoped._unsafe_rec
 EXCLUDED_UNSAFE_OR_PARTIAL	RNF.tail._unsafe_rec
 EXCLUDED_UNSAFE_OR_PARTIAL	RNF.Fm.ctorIdx._impl
 EXCLUDED_UNSAFE_OR_PARTIAL	RNF.Below._unsafe_rec
 EXCLUDED_UNSAFE_OR_PARTIAL	RNF.Sat._unsafe_rec
 EXCLUDED_UNSAFE_OR_PARTIAL	RNF.Strat._unsafe_rec
 EXCLUDED_UNSAFE_OR_PARTIAL	Review.translate._unsafe_rec
-Closure all safe project declarations | records 11192 | project 2107 | project theorems 1233 | project private 98
+Closure all safe project declarations | records 11638 | project 2369 | project theorems 1413 | project private 139
 Axioms [Quot.sound, Classical.choice, propext] | unsafe or partial 0 | sorryAx false
 Closure Transfer.conNF_of_conZFR | records 9570 | project 1092 | project theorems 660 | project private 9
 Axioms [Quot.sound, Classical.choice, propext] | unsafe or partial 0 | sorryAx false
@@ -1137,6 +1148,12 @@ Axioms [Quot.sound, Classical.choice, propext] | unsafe or partial 0 | sorryAx f
 Closure ZR.nf_of_zfa | records 1774 | project 193 | project theorems 85 | project private 1
 Axioms [Quot.sound, Classical.choice, propext] | unsafe or partial 0 | sorryAx false
 Closure RNF.nf_from_shift | records 2819 | project 280 | project theorems 149 | project private 0
+Axioms [Quot.sound, Classical.choice, propext] | unsafe or partial 0 | sorryAx false
+Closure Plain.sentences | records 3814 | project 331 | project theorems 154 | project private 0
+Axioms [Quot.sound, Classical.choice, propext] | unsafe or partial 0 | sorryAx false
+Closure CrossNF.sentences | records 5060 | project 83 | project theorems 31 | project private 0
+Axioms [Quot.sound, Classical.choice, propext] | unsafe or partial 0 | sorryAx false
+Closure Stress.crossed | records 9835 | project 1197 | project theorems 714 | project private 9
 Axioms [Quot.sound, Classical.choice, propext] | unsafe or partial 0 | sorryAx false
 EXPORT	Ground.Node
 EXPORT	Ground.Node.recOn
@@ -2785,6 +2802,268 @@ EXPORT	Transfer.extAx
 EXPORT	Transfer.SourceAx.move
 EXPORT	Transfer.ZFR
 EXPORT	Transfer.source
+EXPORT	Plain.base.match_1.congr_eq_2
+EXPORT	Plain.Form.mem
+EXPORT	Plain.base.match_1.congr_eq_4
+EXPORT	Plain.Form.conj
+EXPORT	Plain.erase.match_1.congr_eq_6
+EXPORT	Plain.Form.eq.sizeOf_spec
+EXPORT	_private.PlainZFR.0.Plain.inject.match_1.eq_5
+EXPORT	Plain.Standard.ext
+EXPORT	Plain.mix
+EXPORT	Plain.sat.match_1.congr_eq_3
+EXPORT	Plain.Form.all
+EXPORT	Plain.erase.eq_def
+EXPORT	Plain.erase.eq_5
+EXPORT	Plain.standard
+EXPORT	Plain.erase_ev
+EXPORT	_private.PlainZFR.0.Plain.erase.match_1.eq_3
+EXPORT	_private.PlainZFR.0.Plain.inject.match_1.eq_1
+EXPORT	Plain.eraseBase
+EXPORT	Plain.sat._sunfold
+EXPORT	Plain.Form.mem.noConfusion
+EXPORT	Plain.Standard.rec
+EXPORT	Plain.Form.conj.noConfusion
+EXPORT	Plain.erase.eq_1
+EXPORT	_private.PlainZFR.0.Plain.sat.match_1.eq_4
+EXPORT	Plain.Standard.union
+EXPORT	Plain.inject_ev
+EXPORT	Plain.Standard.recOn
+EXPORT	Plain.Form.noConfusion
+EXPORT	Plain.base
+EXPORT	_private.PlainZFR.0.Plain.erase.match_1.eq_6
+EXPORT	Plain.erase.match_1
+EXPORT	Plain.Form.all.inj
+EXPORT	Plain.inject
+EXPORT	_private.PlainZFR.0.Plain.eraseT.match_1.eq_3
+EXPORT	Plain.eraseT._sunfold
+EXPORT	Plain.Form.neg.noConfusion
+EXPORT	_private.PlainZFR.0.Plain.base.match_1.eq_1
+EXPORT	Plain.sat.eq_3
+EXPORT	Plain.even
+EXPORT	Plain.Form.recOn
+EXPORT	Plain.base._f
+EXPORT	_private.PlainZFR.0.Plain.erase.match_1.eq_5
+EXPORT	Plain.Form.ctorElim
+EXPORT	Plain.Form.eq.noConfusion
+EXPORT	Plain.sentences
+EXPORT	Plain.inject.eq_4
+EXPORT	_private.PlainZFR.0.Plain.sat.match_1.splitter
+EXPORT	Plain.right._proof_1_2
+EXPORT	Plain.backwards
+EXPORT	Plain.Term
+EXPORT	Plain.right._proof_1_3
+EXPORT	Plain.eraseT.eq_def
+EXPORT	_private.PlainZFR.0.Plain.sat.match_1.eq_2
+EXPORT	Plain.eraseT.match_1.congr_eq_3
+EXPORT	Plain.base.match_1.congr_eq_5
+EXPORT	Plain.erase.match_1.congr_eq_2
+EXPORT	Plain.erase.match_1.congr_eq_4
+EXPORT	Plain.right
+EXPORT	Plain.Form.all.sizeOf_spec
+EXPORT	Plain.sat.eq_2
+EXPORT	_private.PlainZFR.0.Plain.eraseT.match_1.splitter
+EXPORT	Plain.Form.all.elim
+EXPORT	Plain.Form.all.injEq
+EXPORT	Plain.erase.match_1.congr_eq_3
+EXPORT	Plain.sat.eq_def
+EXPORT	Plain.sat.eq_5
+EXPORT	Plain.Standard.image
+EXPORT	Plain.sat.eq_1
+EXPORT	Plain.erase._sunfold
+EXPORT	_private.PlainZFR.0.Plain.base.match_1.eq_3
+EXPORT	Plain.base.match_1.congr_eq_1
+EXPORT	Plain.eraseT.match_1
+EXPORT	Plain.erase
+EXPORT	Plain.inject.eq_2
+EXPORT	Plain.Standard
+EXPORT	Plain.eraseT.eq_3
+EXPORT	Plain.Form.rec
+EXPORT	Plain.base.match_1
+EXPORT	Plain.Standard.mk._flat_ctor
+EXPORT	Plain.erase._f
+EXPORT	Plain.sat.eq_4
+EXPORT	Plain.inject.match_1.congr_eq_1
+EXPORT	Plain.Form
+EXPORT	Plain.Standard.casesOn
+EXPORT	Plain.inject.match_1.congr_eq_3
+EXPORT	_private.PlainZFR.0.Plain.base.match_1.eq_5
+EXPORT	Plain.Form.neg
+EXPORT	Plain.inject._f
+EXPORT	Plain.exact_image
+EXPORT	Plain.Form.ctorElimType
+EXPORT	Plain.Standard.moved
+EXPORT	Plain.ev
+EXPORT	Plain.Standard.mk
+EXPORT	Plain.Standard.foundation
+EXPORT	_private.PlainZFR.0.Plain.inject.match_1.eq_2
+EXPORT	Plain.injectBase
+EXPORT	Plain.sat.match_1.congr_eq_2
+EXPORT	Plain.mix.eq_1
+EXPORT	Plain.Form.casesOn
+EXPORT	Plain.sat.match_1.congr_eq_4
+EXPORT	Plain.erase.eq_2
+EXPORT	Plain.Form.eq.elim
+EXPORT	Plain.Form.eq.injEq
+EXPORT	Plain.inject.match_1.congr_eq_5
+EXPORT	Plain.inject._sunfold
+EXPORT	Plain.base.match_1.congr_eq_3
+EXPORT	_private.PlainZFR.0.Plain.eraseT.match_1.eq_2
+EXPORT	Plain.base._sunfold
+EXPORT	_private.PlainZFR.0.Plain.base.match_1.eq_4
+EXPORT	Plain.Form.neg.elim
+EXPORT	Plain.Form.neg.injEq
+EXPORT	Plain.erase.match_1.congr_eq_1
+EXPORT	Plain.Form.neg.sizeOf_spec
+EXPORT	Plain.sat
+EXPORT	_private.PlainZFR.0.Plain.eraseT.match_1.eq_1
+EXPORT	Plain.Form.conj.elim
+EXPORT	Plain.Form.ctorIdx
+EXPORT	Plain.Form.mem.elim
+EXPORT	Plain.Form.conj.injEq
+EXPORT	Plain.sep_ok
+EXPORT	Plain.erase.eq_6
+EXPORT	Plain.Form.mem.injEq
+EXPORT	Plain.Form.eq
+EXPORT	Plain.Form._sizeOf_inst
+EXPORT	Plain.standard.match_1_1
+EXPORT	Plain.eraseT.match_1.congr_eq_1
+EXPORT	_private.PlainZFR.0.Plain.inject.match_1.eq_4
+EXPORT	Plain.base.eq_3
+EXPORT	_private.PlainZFR.0.Plain.sat.match_1.eq_1
+EXPORT	Plain.Form.eq.inj
+EXPORT	Plain.Standard.elem
+EXPORT	Plain.Form.noConfusionType
+EXPORT	Plain.erase.eq_4
+EXPORT	Plain.sat._f
+EXPORT	Plain.ev.eq_1
+EXPORT	Plain.Form.brecOn.go
+EXPORT	_private.PlainZFR.0.Plain.base.match_1.splitter
+EXPORT	Plain.left
+EXPORT	Plain.injectTerm
+EXPORT	Plain.inject.match_1.congr_eq_4
+EXPORT	Plain.Standard.pair
+EXPORT	Plain.inject.match_1
+EXPORT	Plain.inject.match_1.congr_eq_2
+EXPORT	Plain.Form.neg.inj
+EXPORT	Plain.Standard.empty
+EXPORT	_private.PlainZFR.0.Plain.base.match_1.eq_2
+EXPORT	Plain.Form.all.noConfusion
+EXPORT	Plain.sat.match_1.congr_eq_5
+EXPORT	Plain.rep_ok
+EXPORT	Plain.base.eq_2
+EXPORT	Plain.Form.mem.inj
+EXPORT	Plain.base.eq_def
+EXPORT	Plain.base.eq_5
+EXPORT	Plain.Form.brecOn.eq
+EXPORT	Plain.Form.conj.inj
+EXPORT	Plain.left._proof_1_3
+EXPORT	_private.PlainZFR.0.Plain.inject.match_1.splitter
+EXPORT	Plain.left._proof_1_2
+EXPORT	Plain.inject_ok
+EXPORT	Plain.inject.eq_1
+EXPORT	Plain.inject.eq_def
+EXPORT	Plain.inject.eq_5
+EXPORT	Plain.Standard.sep
+EXPORT	_private.PlainZFR.0.Plain.erase.match_1.eq_4
+EXPORT	Plain.Standard.power
+EXPORT	Plain.base.eq_1
+EXPORT	_private.PlainZFR.0.Plain.sat.match_1.eq_3
+EXPORT	Plain.sat.match_1.congr_eq_1
+EXPORT	Plain.eraseT._f
+EXPORT	Plain.erase_ok
+EXPORT	Plain.Form.below
+EXPORT	Plain.eraseT.eq_1
+EXPORT	Plain.sat.match_1
+EXPORT	Plain.Form.brecOn
+EXPORT	Plain.Form.conj.sizeOf_spec
+EXPORT	_private.PlainZFR.0.Plain.erase.match_1.eq_1
+EXPORT	Plain.erase.eq_3
+EXPORT	Plain.base.eq_4
+EXPORT	Plain.eraseT
+EXPORT	Plain.Standard.infinity
+EXPORT	_private.PlainZFR.0.Plain.inject.match_1.eq_3
+EXPORT	Plain.Form.mem.sizeOf_spec
+EXPORT	_private.PlainZFR.0.Plain.sat.match_1.eq_5
+EXPORT	Plain.eraseT.eq_2
+EXPORT	Plain.eraseT.match_1.congr_eq_2
+EXPORT	Plain.injectTerm.eq_1
+EXPORT	Plain.standard._simp_1_3
+EXPORT	_private.PlainZFR.0.Plain.erase.match_1.splitter
+EXPORT	Plain.inject.eq_3
+EXPORT	Plain.odd
+EXPORT	Plain.Form._sizeOf_1
+EXPORT	Plain.erase.match_1.congr_eq_5
+EXPORT	_private.PlainZFR.0.Plain.erase.match_1.eq_2
+EXPORT	CrossNF.Scoped
+EXPORT	CrossNF.holds.match_1.congr_eq_3
+EXPORT	CrossNF.holds.eq_3
+EXPORT	CrossNF.holds.match_1
+EXPORT	_private.ScopedNF.0.CrossNF.Scoped.match_1.eq_4
+EXPORT	CrossNF.holds
+EXPORT	CrossNF.Standard
+EXPORT	CrossNF.typed
+EXPORT	CrossNF.slot.eq_1
+EXPORT	CrossNF.holds.eq_def
+EXPORT	CrossNF.holds.eq_5
+EXPORT	CrossNF.Scoped.eq_1
+EXPORT	CrossNF.slot
+EXPORT	CrossNF.holds._sunfold
+EXPORT	CrossNF.holds.eq_4
+EXPORT	CrossNF.Scoped.match_1.congr_eq_1
+EXPORT	CrossNF.sentences
+EXPORT	CrossNF.shadow
+EXPORT	CrossNF.Scoped.eq_3
+EXPORT	CrossNF.read_slot
+EXPORT	CrossNF.Scoped.match_1
+EXPORT	CrossNF.assign
+EXPORT	_private.ScopedNF.0.CrossNF.holds.match_1.eq_1
+EXPORT	CrossNF.holds.eq_2
+EXPORT	_private.ScopedNF.0.CrossNF.holds.match_1.eq_2
+EXPORT	CrossNF.Scoped.eq_def
+EXPORT	CrossNF.Scoped.eq_5
+EXPORT	CrossNF.compile
+EXPORT	CrossNF.readSlot
+EXPORT	CrossNF.holds.eq_1
+EXPORT	CrossNF.shadow_test
+EXPORT	_private.ScopedNF.0.CrossNF.holds.match_1.splitter
+EXPORT	CrossNF.holds._f
+EXPORT	CrossNF.same
+EXPORT	CrossNF.holds.match_1.congr_eq_2
+EXPORT	CrossNF.holds.match_1.congr_eq_4
+EXPORT	CrossNF.compile._proof_1_3
+EXPORT	CrossNF.Scoped.match_1.congr_eq_3
+EXPORT	CrossNF.Scoped.eq_4
+EXPORT	_private.ScopedNF.0.CrossNF.holds.match_1.eq_4
+EXPORT	CrossNF.Scoped.match_1.congr_eq_2
+EXPORT	CrossNF.Scoped.match_1.congr_eq_4
+EXPORT	_private.ScopedNF.0.CrossNF.Scoped.match_1.eq_5
+EXPORT	_private.ScopedNF.0.CrossNF.holds.match_1.eq_5
+EXPORT	CrossNF.Scoped.eq_2
+EXPORT	CrossNF.level
+EXPORT	CrossNF.shadow.eq_1
+EXPORT	_private.ScopedNF.0.CrossNF.Scoped.match_1.eq_3
+EXPORT	CrossNF.Scoped._f
+EXPORT	_private.ScopedNF.0.CrossNF.holds.match_1.eq_3
+EXPORT	CrossNF.holds.match_1.congr_eq_1
+EXPORT	CrossNF.exactNF._simp_1_1
+EXPORT	CrossNF.exactNF
+EXPORT	CrossNF.Scoped.match_1.congr_eq_5
+EXPORT	_private.ScopedNF.0.CrossNF.Scoped.match_1.eq_2
+EXPORT	CrossNF.shadow_test._proof_1_3
+EXPORT	CrossNF.Scoped._sunfold
+EXPORT	_private.ScopedNF.0.CrossNF.Scoped.match_1.splitter
+EXPORT	CrossNF.holds.match_1.congr_eq_5
+EXPORT	_private.ScopedNF.0.CrossNF.Scoped.match_1.eq_1
+EXPORT	CrossNF.level.eq_1
+EXPORT	Stress.expanded_impossible
+EXPORT	Stress.crossed
+EXPORT	Stress.all_targets
+EXPORT	Stress.not_onto
+EXPORT	Stress.no_alias
+EXPORT	Stress.no_alias._proof_1_1
+EXPORT	Stress.diagonal
+EXPORT	Stress.universal
 EXPORT	RNF.E2_onto.match_1_5
 EXPORT	RNF.Tr.mk
 EXPORT	_private.ReinhardtToNF.0.RNF.Sat.match_1.splitter
@@ -3245,5 +3524,5 @@ EXPORT	Review.translate.match_1.congr_eq_3
 EXPORT	Review.translate.eq_4
 EXPORT	Review.recursion
 EXPORT	Review.translate.match_1.congr_eq_1
-INVENTORY_PASS with 2107 export roots
+INVENTORY_PASS with 2369 export roots
 PASS inventory (exit 0)

@@ -1,0 +1,5 @@
+Command lean --trust=0 Stress.lean
+'Stress.not_onto' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Stress.expanded_impossible' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Stress.crossed' depends on axioms: [propext, Classical.choice, Quot.sound]
+PASS kernel-Stress (exit 0)

@@ -2,9 +2,9 @@ import Audits
 import Lean
 open Lean
 namespace Inventory
-private def expected : List Name := [`ReinhardtToNF, `ZFRtoNF, `Audits, `Consistency, `Ground, `Tableau, `Clauses, `Realization, `TermModel, `Completeness]
+private def expected : List Name := [`ReinhardtToNF, `ZFRtoNF, `Audits, `Consistency, `Ground, `Tableau, `Clauses, `Realization, `TermModel, `Completeness, `PlainZFR, `ScopedNF, `Stress]
 private def owned (m : Name) := expected.contains m
-private def endpoints : List Name := [`Transfer.conNF_of_conZFR, `Transfer.finite_contradiction_transfer, `ZR.nf_of_zfr, `ZR.zfa_with_shift, `ZR.nf_of_zfa, `RNF.nf_from_shift]
+private def endpoints : List Name := [`Transfer.conNF_of_conZFR, `Transfer.finite_contradiction_transfer, `ZR.nf_of_zfr, `ZR.zfa_with_shift, `ZR.nf_of_zfa, `RNF.nf_from_shift, `Plain.sentences, `CrossNF.sentences, `Stress.crossed]
 private def allowed : List Name := [``propext, ``Quot.sound, ``Classical.choice]
 
 -- Include the bodies of both opaque declarations and theorems. Constructors and

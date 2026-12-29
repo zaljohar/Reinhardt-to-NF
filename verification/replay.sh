@@ -1,10 +1,11 @@
 #!/usr/bin/env bash
 set -euo pipefail
-cd "$(dirname "$0")/../report"
+base=$(realpath "$(dirname "$0")")
+cd "${1:-$base/../report}"
 out=$PWD
 unset LEAN_PATH
 if [[ ! -d /run/user ]]; then
-  export COMPARATOR_BWRAP="$PWD/../verification/bwrap-private-run"
+  export COMPARATOR_BWRAP="$base/bwrap-private-run"
 fi
 sha256sum -c exports.sha256
 run() {
@@ -46,7 +47,9 @@ reject() {
 reject changed-statement "statement.*match.*Frozen.consistency" "${cmp[@]}" --solution-from-export=Control.ndjson
 reject forbidden "axiom.*(permit|allow)|(permit|allow).*axiom" nanoda_bin forbidden.json
 if [[ $failed == 0 ]]; then
-  echo "PASS audit 7 (syntactic consistency transfer)" >>replay-status.txt
+  grep -E "^Audit [1-7] " coverage.log > audits.txt
+  test "$(wc -l < audits.txt)" -eq 7
+  sed -E "s|^Audit ([1-7]) ([a-z]+):.*|PASS audit \1 \2|" audits.txt >> replay-status.txt
 fi
 cat replay-status.txt
 exit "$failed"

@@ -1,0 +1,3 @@
+Command lean --trust=0 PlainZFR.lean
+'Plain.sentences' depends on axioms: [propext, Classical.choice, Quot.sound]
+PASS kernel-PlainZFR (exit 0)

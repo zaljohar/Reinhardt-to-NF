@@ -1,0 +1,7 @@
+Audit 1 language: Review.language Transfer.tr_ok Transfer.nf_ok Stress.all_targets
+Audit 2 axioms: Review.axiom_fidelity Transfer.source_iff Plain.sentences Stress.expanded_impossible
+Audit 3 schemes: Review.schemes Transfer.target_iff CrossNF.sentences CrossNF.shadow_test Stress.universal Stress.diagonal Stress.no_alias
+Audit 4 automorphism: Review.single_automorphism Stress.not_onto ZR.zfa_with_shift
+Audit 5 recursion: Review.recursion ZR.om_ind ZR.step1 ZR.j_nat
+Audit 6 dependencies: Review.dependencies ZR.nf_of_zfr
+Audit 7 syntactic: Review.syntactic Transfer.conNF_of_conZFR Transfer.finite_contradiction_transfer Stress.crossed Review.rejectFalse

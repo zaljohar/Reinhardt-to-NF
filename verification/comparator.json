@@ -7,7 +7,9 @@
     "Frozen.graph",
     "Frozen.consistency",
     "Frozen.expanded",
-    "Frozen.finiteTransfer"
+    "Frozen.finiteTransfer",
+    "Frozen.plain",
+    "Frozen.scoped"
   ],
   "definition_names": [],
   "permitted_axioms": [

@@ -36,3 +36,13 @@ Transfer.no_refutation_transfer
 Transfer.finite_contradiction_transfer
 Review.syntactic
 Review.rejectFalse
+Plain.sentences
+CrossNF.sentences
+CrossNF.shadow_test
+Stress.not_onto
+Stress.expanded_impossible
+Stress.universal
+Stress.diagonal
+Stress.no_alias
+Stress.all_targets
+Stress.crossed

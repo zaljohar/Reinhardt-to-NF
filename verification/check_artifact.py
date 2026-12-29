@@ -1,60 +1,190 @@
-"""Verify the downloaded Actions artifact against the checked-out revision."""
-from pathlib import Path
+"""Check an extracted artifact against the trusted, pinned Git checkout.
+
+Never execute downloaded code or read file paths from the artifact manifest.
+The release hashes live in the checkout. CI also compares every downloaded
+byte with its original output and repeats kernel replay in a fresh directory.
+"""
+
+import contextlib
 import hashlib
+import io
+from pathlib import Path
+import re
+import subprocess
 import sys
 
-root = Path(sys.argv[1])
-sha = sys.argv[2]
+sys.dont_write_bytecode = True
+from check_exports import AUDITS, audit
 
-def read(name):
-    data = (root / name).read_text()
-    if not data.strip():
-        raise SystemExit(f"Empty artifact file {name}")
-    return data
+HERE = Path(__file__).resolve().parent
+REPO = HERE.parent
+MODULES = """ReinhardtToNF ZFRtoNF Tableau Ground Clauses TermModel Realization
+Completeness Consistency PlainZFR ScopedNF Stress Audits""".split()
+BUILD = [
+    "versions",
+    "integrity",
+    "build",
+    *("kernel-" + m for m in MODULES),
+    "inventory",
+    "coverage",
+    "compile-Challenge",
+    "compile-Solution",
+    "compile-Control",
+]
+REPLAY = [
+    "endpoints-paranoid",
+    "safe-paranoid",
+    "Challenge-paranoid",
+    "endpoints-strict",
+    "safe-strict",
+    "comparison",
+]
+NEGATIVE = {
+    "changed-statement": "error: Challenge and solution theorem statement do not match: 'Frozen.consistency'",
+    "forbidden": 'Error: export file declares unpermitted axiom "propext"',
+}
+UNITS = ["Challenge", "Control", "Solution", "endpoints", "safe"]
+INPUTS = [
+    "roots.txt",
+    "safe.txt",
+    "prim.txt",
+    "Challenge.lean",
+    "Solution.lean",
+    "Control.lean",
+    "comparator.json",
+    "safe.json",
+    "endpoints.json",
+    "forbidden.json",
+    "exports.sha256",
+]
 
-def require(data, marker):
-    if marker not in data:
-        raise SystemExit(f"Missing evidence for {marker}")
 
-if read('commit.txt').strip() != sha:
-    raise SystemExit("Artifact is from another commit")
-for filename in ('setup.log', 'cache.log', 'run.log'):
-    read(filename)
-for filename, checks in {
-    'status.txt': 'versions integrity build kernel-ReinhardtToNF kernel-ZFRtoNF kernel-Tableau kernel-Ground kernel-Clauses kernel-TermModel kernel-Realization kernel-Completeness kernel-Consistency kernel-Audits inventory coverage compile-Challenge compile-Solution compile-Control',
-    'replay-status.txt': 'endpoints-paranoid safe-paranoid Challenge-paranoid endpoints-strict safe-strict comparison changed-statement forbidden'
-}.items():
-    status = read(filename).splitlines()
-    if any(line.startswith('FAIL') for line in status):
-        raise SystemExit(f'Failed check in {filename}')
-    for check in checks.split():
-        log = read(check + '.log')
-        if check in ('changed-statement', 'forbidden'):
-            require(status, f'PASS {check} (expected rejection)')
-            require(log, 'Frozen.consistency' if check == 'changed-statement' else 'unpermitted axiom')
-        else:
-            require(status, f'PASS {check}')
-            require(log, f'PASS {check} (exit 0)')
-        if check.endswith('-paranoid') or check == 'comparison':
-            for kernel in ('Lean paranoid', 'Lean default', 'lean4lean', 'nanoda', 'con-leche', 'con-ron'):
-                require(log, kernel + ' kernel accepts the solution')
-        print('Verified', check)
-require(status, 'PASS audit 7 (syntactic consistency transfer)')
-for source in [Path('AUDIT.md'), Path('verification/roots.txt'), Path('verification/Challenge.lean'), *Path('verification').glob('*.json')]:
-    if (root / source.name).read_bytes() != source.read_bytes():
-        raise SystemExit(f'Input mismatch for {source}')
-for dep in ("Ground.completeness", "Ground.soundness", "ZR.nf_of_zfr", "Transfer.sourceModel", "Transfer.target_iff"):
-    require(read("inventory.log").splitlines(), "DEPENDENCY\t" + dep)
-coverage = read('coverage.log').split()
-for theorem in read('roots.txt').splitlines():
-    if coverage.count(theorem) != 2:
-        raise SystemExit(f'Incomplete export coverage for {theorem}')
-read('safe.txt')
-hashes = read('exports.sha256').splitlines()
-for unit in ('endpoints', 'safe', 'Challenge', 'Control', 'Solution'):
-    name = unit + '.ndjson'
-    digest = hashlib.sha256((root / name).read_bytes()).hexdigest()
-    require(hashes, f'{digest}  {name}')
-    require(read(unit + '-export.log'), digest)
-    print('Verified', name, digest)
-print('Evidence complete for the implemented checks. Audit 7 verified.')
+def require(ok, message):
+    if not ok:
+        raise ValueError(message)
+
+
+def check_revision(sha):
+    actual = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=REPO, text=True).strip()
+    require(actual == sha, "Expected commit differs from checkout")
+    subprocess.run(["git", "diff", "--quiet", "HEAD", "--"], cwd=REPO, check=True)
+
+
+def validate(root, sha):
+    def read(name):
+        text = (root / name).read_text()
+        require(text.strip(), "Empty " + name)
+        return text
+
+    require(root.is_dir() and not root.is_symlink(), "Invalid report directory")
+    for p in root.iterdir():
+        require(not p.is_symlink() and p.is_file(), "Unexpected file type: " + p.name)
+    require(read("commit.txt") == sha + "\n", "Wrong commit")
+    for name in ["setup.log", "cache.log", "run.log"]:
+        read(name)
+    for src in [REPO / "AUDIT.md", *(HERE / n for n in INPUTS)]:
+        require((root / src.name).read_bytes() == src.read_bytes(), "Changed " + src.name)
+
+    # The file names and expected digests come exclusively from trusted inputs.
+    expected = (HERE / "exports.sha256").read_text().splitlines()
+    require(len(expected) == len(UNITS), "Invalid pinned manifest")
+    for unit, line in zip(UNITS, expected):
+        name = unit + ".ndjson"
+        digest = hashlib.sha256((root / name).read_bytes()).hexdigest()
+        require(line == digest + "  " + name, "Untrusted export: " + name)
+        require(read(unit + "-export.log").splitlines()[-1] == line, "Export log: " + name)
+
+    require(read("status.txt").splitlines() == ["PASS " + k for k in BUILD], "Build status")
+    status = ["PASS " + k for k in REPLAY]
+    status += [f"PASS {k} (expected rejection)" for k in NEGATIVE]
+    status += [f"PASS audit {i} {name}" for i, (name, _) in enumerate(AUDITS, 1)]
+    require(read("replay-status.txt").splitlines() == status, "Replay status")
+    require(
+        read("audits.txt").splitlines()
+        == [f"Audit {i} {name}: {group}" for i, (name, group) in enumerate(AUDITS, 1)],
+        "Audit membership",
+    )
+    for check in BUILD + REPLAY:
+        log = read(check + ".log")
+        lines = log.splitlines()
+        require(
+            lines[-1] == f"PASS {check} (exit 0)"
+            and len([s for s in lines if s.startswith("PASS ")]) == 1,
+            "Exit marker: " + check,
+        )
+        require(
+            not re.search(r"(?im)^(FAIL\b|error:|WARNING: Sandbox disabled)", log),
+            "Contradictory log: " + check,
+        )
+        if check.startswith("kernel-"):
+            require(
+                lines[0].strip() == "Command lean --trust=0 " + check[7:] + ".lean",
+                "Kernel command: " + check,
+            )
+        if check.endswith("-strict"):
+            require(
+                lines[0].strip() == "Command nanoda_bin " + check[:-7] + ".json",
+                "NanoDa command: " + check,
+            )
+        if check.endswith("-paranoid") or check == "comparison":
+            command = (
+                "lake comparator --challenge-from-export=Challenge.ndjson --paranoid "
+                "--solution-from-export=Solution.ndjson"
+                if check == "comparison"
+                else "lake check --paranoid --from-export=" + check[:-9] + ".ndjson"
+            )
+            require(lines[0].strip() == "Command " + command, "Replay command: " + check)
+            for kernel in [
+                "Lean paranoid",
+                "Lean default",
+                "lean4lean",
+                "nanoda",
+                "con-leche",
+                "con-ron",
+            ]:
+                require(
+                    lines.count(kernel + " kernel accepts the solution") == 1, kernel + ": " + check
+                )
+            for kernel in ["con-leche", "con-ron"]:
+                require(
+                    re.search(
+                        rf"(?m)^{kernel}: accepted [1-9][0-9]* declarations \(--verified\)$", log
+                    ),
+                    "Verified mode: " + check,
+                )
+    for check, diagnostic in NEGATIVE.items():
+        lines = read(check + ".log").splitlines()
+        require(
+            lines[0] == diagnostic and not any(s.startswith(("PASS ", "FAIL ")) for s in lines),
+            "Negative control: " + check,
+        )
+    inventory = read("inventory.log").splitlines()
+    require(
+        [s[7:] for s in inventory if s.startswith("EXPORT\t")] == read("safe.txt").splitlines(),
+        "Inventory roots",
+    )
+    for dep in (
+        "Ground.completeness",
+        "Ground.soundness",
+        "ZR.nf_of_zfr",
+        "Transfer.sourceModel",
+        "Transfer.target_iff",
+    ):
+        require("DEPENDENCY\t" + dep in inventory, "Missing dependency: " + dep)
+    # Reconstruct the graph from the actual bytes, including inductive rules.
+    output = io.StringIO()
+    with contextlib.redirect_stdout(output):
+        audit(root)
+    require(
+        read("coverage.log").splitlines()[1:-1] == output.getvalue().splitlines(),
+        "Coverage report differs from independent inspection",
+    )
+
+
+if __name__ == "__main__":
+    dest = Path(sys.argv[1])
+    check_revision(sys.argv[2])
+    validate(dest, sys.argv[2])
+    print(
+        f"Verified {len(BUILD)+len(REPLAY)+len(NEGATIVE)} checks, seven audits and five pinned exports."
+    )

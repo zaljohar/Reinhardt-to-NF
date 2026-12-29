@@ -10,6 +10,9 @@ PASS kernel-TermModel
 PASS kernel-Realization
 PASS kernel-Completeness
 PASS kernel-Consistency
+PASS kernel-PlainZFR
+PASS kernel-ScopedNF
+PASS kernel-Stress
 PASS kernel-Audits
 PASS inventory
 PASS coverage

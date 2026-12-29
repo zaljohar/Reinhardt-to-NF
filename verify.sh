@@ -26,12 +26,12 @@ run versions lean --version
 run integrity sha256sum -c uploads.sha256 verification/freeze.sha256
 run build lake build
 export LEAN_PATH="$(lake env printenv LEAN_PATH)"
-for module in ReinhardtToNF ZFRtoNF Tableau Ground Clauses TermModel Realization Completeness Consistency Audits; do
+for module in ReinhardtToNF ZFRtoNF Tableau Ground Clauses TermModel Realization Completeness Consistency PlainZFR ScopedNF Stress Audits; do
   run "kernel-$module" lean --trust=0 "$module.lean"
 done
 export INVENTORY_EXPORT="$out/safe.txt"
 run inventory lean --trust=0 verification/Inventory.lean
-cp verification/{roots.txt,*.json,Challenge.lean,Solution.lean,prim.txt} "$out/"
+cp verification/{roots.txt,*.json,Challenge.lean,Solution.lean,Control.lean,prim.txt} "$out/"
 cp AUDIT.md "$out/"
 cd "$out"
 export LEAN_PATH="$PWD:$LEAN_PATH"
@@ -44,11 +44,11 @@ for set in endpoints safe; do
 done
 run coverage python3 ../verification/check_exports.py
 read -ra prim <prim.txt
-sed '/^theorem Frozen.consistency/,/^  Review.syntactic/c\theorem Frozen.consistency : True := True.intro' Challenge.lean > Control.lean
 for mod in Challenge Solution Control; do
   run "compile-$mod" lean --trust=0 -o "$mod.olean" "$mod.lean"
-  leanexport "$mod" -- Frozen.transfer Frozen.shift Frozen.graph Frozen.consistency Frozen.expanded Frozen.finiteTransfer "${prim[@]}" >"$mod.ndjson" 2>"$mod-export.log"
+  leanexport "$mod" -- Frozen.transfer Frozen.shift Frozen.graph Frozen.consistency Frozen.expanded Frozen.finiteTransfer Frozen.plain Frozen.scoped "${prim[@]}" >"$mod.ndjson" 2>"$mod-export.log"
   sha256sum "$mod.ndjson" >>"$mod-export.log"
 done
-sha256sum *.ndjson > exports.sha256
+sha256sum Challenge.ndjson Control.ndjson Solution.ndjson endpoints.ndjson safe.ndjson > exports.sha256
+cmp exports.sha256 ../verification/exports.sha256
 bash ../verification/replay.sh

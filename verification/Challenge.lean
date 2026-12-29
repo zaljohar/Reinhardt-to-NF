@@ -26,3 +26,14 @@ theorem Frozen.finiteTransfer (h : Ground.Derivation Transfer.NF []) :
     ∃ s : Finset Transfer.S.Sentence, (s : Transfer.S.Theory) ⊆ Transfer.ZFR ∧
       Ground.Derivation (s : Transfer.S.Theory) [] :=
   Transfer.finite_contradiction_transfer h
+
+open FirstOrder Language in
+theorem Frozen.plain {M : Type} [Transfer.S.Structure M] [Nonempty M] :
+    M ⊨ Transfer.ZFR ↔ Plain.Standard (@ZR.LS.E M Transfer.source) (@ZR.LS.j M Transfer.source) :=
+  Plain.sentences
+
+open FirstOrder Language in
+theorem Frozen.scoped {M : Type} [Nonempty M] (r : M → M → Prop) :
+    letI := Transfer.target r
+    M ⊨ Transfer.NF ↔ CrossNF.Standard r :=
+  CrossNF.sentences r
