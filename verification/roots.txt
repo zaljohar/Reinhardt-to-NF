@@ -22,3 +22,17 @@ Review.single_automorphism
 Review.recursion
 Review.dependencies
 Review.semantic
+Ground.completeness
+Ground.soundness
+Ground.finite_support
+Ground.consistent_iff_satisfiable
+Transfer.source_iff
+Transfer.target_iff
+Transfer.tr_ok
+Transfer.nf_ok
+Transfer.modelTransfer
+Transfer.conNF_of_conZFR
+Transfer.no_refutation_transfer
+Transfer.finite_contradiction_transfer
+Review.syntactic
+Review.rejectFalse

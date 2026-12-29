@@ -1,5 +1,7 @@
+Command sha256sum -c uploads.sha256 verification/freeze.sha256
 ReinhardtToNF.lean: OK
 ZFRtoNF.lean: OK
 verification/Challenge.lean: OK
 verification/comparator.json: OK
 verification/roots.txt: OK
+PASS integrity (exit 0)

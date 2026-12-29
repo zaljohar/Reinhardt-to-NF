@@ -1,0 +1,2 @@
+Command nanoda_bin safe.json
+PASS safe-strict (exit 0)

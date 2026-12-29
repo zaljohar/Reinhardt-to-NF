@@ -1,0 +1,2 @@
+Command lean --trust=0 Tableau.lean
+PASS kernel-Tableau (exit 0)

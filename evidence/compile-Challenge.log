@@ -1,0 +1,2 @@
+Command lean --trust=0 -o Challenge.olean Challenge.lean
+PASS compile-Challenge (exit 0)

@@ -1,0 +1,22 @@
+Challenge.ndjson: OK
+Control.ndjson: OK
+Solution.ndjson: OK
+endpoints.ndjson: OK
+safe.ndjson: OK
+Running endpoints-paranoid
+Running safe-paranoid
+Running Challenge-paranoid
+Running endpoints-strict
+Running safe-strict
+Running comparison
+error: Challenge and solution theorem statement do not match: 'Frozen.consistency'
+Error: export file declares unpermitted axiom "propext"
+PASS endpoints-paranoid
+PASS safe-paranoid
+PASS Challenge-paranoid
+PASS endpoints-strict
+PASS safe-strict
+PASS comparison
+PASS changed-statement (expected rejection)
+PASS forbidden (expected rejection)
+PASS audit 7 (syntactic consistency transfer)

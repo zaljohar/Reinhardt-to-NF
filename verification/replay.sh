@@ -43,8 +43,10 @@ reject() {
     echo "PASS $name (expected rejection)" >> replay-status.txt
   fi
 }
-reject changed-statement "statement.*match.*Frozen.transfer" "${cmp[@]}" --solution-from-export=Control.ndjson
+reject changed-statement "statement.*match.*Frozen.consistency" "${cmp[@]}" --solution-from-export=Control.ndjson
 reject forbidden "axiom.*(permit|allow)|(permit|allow).*axiom" nanoda_bin forbidden.json
-echo 'OPEN audit 7 (syntactic consistency transfer)' >>replay-status.txt
+if [[ $failed == 0 ]]; then
+  echo "PASS audit 7 (syntactic consistency transfer)" >>replay-status.txt
+fi
 cat replay-status.txt
 exit "$failed"

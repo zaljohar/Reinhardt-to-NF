@@ -1,3 +1,5 @@
+Command lean --trust=0 ZFRtoNF.lean
 'ZR.zfa_with_shift' depends on axioms: [propext, Classical.choice, Quot.sound]
 'ZR.nf_of_zfr' depends on axioms: [propext, Classical.choice, Quot.sound]
 'ZR.zfsetZF' depends on axioms: [propext, Classical.choice, Quot.sound]
+PASS kernel-ZFRtoNF (exit 0)

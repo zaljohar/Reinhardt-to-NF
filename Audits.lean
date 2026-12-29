@@ -1,3 +1,4 @@
+import Consistency
 import ZFRtoNF
 import ReinhardtToNF
 
@@ -60,9 +61,16 @@ theorem dependencies (U : Type u) [ZFR U] : ∃ (N : Type u) (E : N → N → Pr
   obtain ⟨N, _, X, F, h, b, e, s⟩ := single_automorphism U
   exact nf_of_zfa h b e s
 
--- Audit 7 boundary. Only a semantic contrapositive is available.
+-- Semantic contrapositive for comparison with the finite tableau statement below.
 theorem semantic (bad : ¬ ∃ (N : Type u) (E : N → N → Prop), NF E) :
     ¬ ∃ U : Type u, Nonempty (ZR.ZFR U) := by
   rintro ⟨U, ⟨h⟩⟩
   exact bad (@ZR.nf_of_zfr U h)
 end Review
+
+theorem Review.syntactic : Ground.Consistent Transfer.ZFR → Ground.Consistent Transfer.NF :=
+  Transfer.no_refutation_transfer
+
+theorem Review.rejectFalse :
+    Ground.Derivation (L := Transfer.N) {FirstOrder.Language.BoundedFormula.falsum} [] :=
+  Ground.refute_falsum (by simp)

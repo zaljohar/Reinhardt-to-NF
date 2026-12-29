@@ -1,4 +1,9 @@
-endpoints.ndjson 24 selected theorem roots present ['Classical.choice', 'Quot.sound', 'propext']
+Command python3 ../verification/check_exports.py
+endpoints.ndjson 38 selected theorem roots present ['Classical.choice', 'Quot.sound', 'propext']
+   Ground.completeness
+   Ground.consistent_iff_satisfiable
+   Ground.finite_support
+   Ground.soundness
    RNF.full_comprehension_false
    RNF.nf_from_shift
    RNF.russell_not_strat
@@ -11,9 +16,19 @@ endpoints.ndjson 24 selected theorem roots present ['Classical.choice', 'Quot.so
    Review.language
    Review.levels
    Review.recursion
+   Review.rejectFalse
    Review.schemes
    Review.semantic
    Review.single_automorphism
+   Review.syntactic
+   Transfer.conNF_of_conZFR
+   Transfer.finite_contradiction_transfer
+   Transfer.modelTransfer
+   Transfer.nf_ok
+   Transfer.no_refutation_transfer
+   Transfer.source_iff
+   Transfer.target_iff
+   Transfer.tr_ok
    ZR.j_nat
    ZR.nf_not_empty
    ZR.nf_not_one
@@ -23,7 +38,11 @@ endpoints.ndjson 24 selected theorem roots present ['Classical.choice', 'Quot.so
    ZR.russell_not_strat
    ZR.step1
    ZR.zfa_with_shift
-safe.ndjson 24 selected theorem roots present ['Classical.choice', 'Quot.sound', 'propext']
+safe.ndjson 38 selected theorem roots present ['Classical.choice', 'Quot.sound', 'propext']
+   Ground.completeness
+   Ground.consistent_iff_satisfiable
+   Ground.finite_support
+   Ground.soundness
    RNF.full_comprehension_false
    RNF.nf_from_shift
    RNF.russell_not_strat
@@ -36,9 +55,19 @@ safe.ndjson 24 selected theorem roots present ['Classical.choice', 'Quot.sound',
    Review.language
    Review.levels
    Review.recursion
+   Review.rejectFalse
    Review.schemes
    Review.semantic
    Review.single_automorphism
+   Review.syntactic
+   Transfer.conNF_of_conZFR
+   Transfer.finite_contradiction_transfer
+   Transfer.modelTransfer
+   Transfer.nf_ok
+   Transfer.no_refutation_transfer
+   Transfer.source_iff
+   Transfer.target_iff
+   Transfer.tr_ok
    ZR.j_nat
    ZR.nf_not_empty
    ZR.nf_not_one
@@ -48,3 +77,4 @@ safe.ndjson 24 selected theorem roots present ['Classical.choice', 'Quot.sound',
    ZR.russell_not_strat
    ZR.step1
    ZR.zfa_with_shift
+PASS coverage (exit 0)

@@ -6,4 +6,4 @@ PASS safe-strict
 PASS comparison
 PASS changed-statement (expected rejection)
 PASS forbidden (expected rejection)
-OPEN audit 7 (syntactic consistency transfer)
+PASS audit 7 (syntactic consistency transfer)

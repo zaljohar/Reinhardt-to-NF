@@ -4,7 +4,10 @@
   "theorem_names": [
     "Frozen.transfer",
     "Frozen.shift",
-    "Frozen.graph"
+    "Frozen.graph",
+    "Frozen.consistency",
+    "Frozen.expanded",
+    "Frozen.finiteTransfer"
   ],
   "definition_names": [],
   "permitted_axioms": [

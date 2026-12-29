@@ -3,7 +3,7 @@ import json
 from pathlib import Path
 
 roots = set(Path('roots.txt').read_text().splitlines())
-if len(roots) != 24:
+if len(roots) != 38:
     raise SystemExit("Unexpected number of selected roots")
 for path in ('endpoints.ndjson', 'safe.ndjson'):
     names = {0: ''}

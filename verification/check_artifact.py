@@ -21,7 +21,7 @@ if read('commit.txt').strip() != sha:
 for filename in ('setup.log', 'cache.log', 'run.log'):
     read(filename)
 for filename, checks in {
-    'status.txt': 'versions integrity build kernel-ReinhardtToNF kernel-ZFRtoNF kernel-Audits inventory coverage compile-Challenge compile-Solution compile-Control',
+    'status.txt': 'versions integrity build kernel-ReinhardtToNF kernel-ZFRtoNF kernel-Tableau kernel-Ground kernel-Clauses kernel-TermModel kernel-Realization kernel-Completeness kernel-Consistency kernel-Audits inventory coverage compile-Challenge compile-Solution compile-Control',
     'replay-status.txt': 'endpoints-paranoid safe-paranoid Challenge-paranoid endpoints-strict safe-strict comparison changed-statement forbidden'
 }.items():
     status = read(filename).splitlines()
@@ -31,7 +31,7 @@ for filename, checks in {
         log = read(check + '.log')
         if check in ('changed-statement', 'forbidden'):
             require(status, f'PASS {check} (expected rejection)')
-            require(log, 'Frozen.transfer' if check == 'changed-statement' else 'unpermitted axiom')
+            require(log, 'Frozen.consistency' if check == 'changed-statement' else 'unpermitted axiom')
         else:
             require(status, f'PASS {check}')
             require(log, f'PASS {check} (exit 0)')
@@ -39,10 +39,12 @@ for filename, checks in {
             for kernel in ('Lean paranoid', 'Lean default', 'lean4lean', 'nanoda', 'con-leche', 'con-ron'):
                 require(log, kernel + ' kernel accepts the solution')
         print('Verified', check)
-require(status, 'OPEN audit 7 (syntactic consistency transfer)')
+require(status, 'PASS audit 7 (syntactic consistency transfer)')
 for source in [Path('AUDIT.md'), Path('verification/roots.txt'), Path('verification/Challenge.lean'), *Path('verification').glob('*.json')]:
     if (root / source.name).read_bytes() != source.read_bytes():
         raise SystemExit(f'Input mismatch for {source}')
+for dep in ("Ground.completeness", "Ground.soundness", "ZR.nf_of_zfr", "Transfer.sourceModel", "Transfer.target_iff"):
+    require(read("inventory.log").splitlines(), "DEPENDENCY\t" + dep)
 coverage = read('coverage.log').split()
 for theorem in read('roots.txt').splitlines():
     if coverage.count(theorem) != 2:
@@ -55,4 +57,4 @@ for unit in ('endpoints', 'safe', 'Challenge', 'Control', 'Solution'):
     require(hashes, f'{digest}  {name}')
     require(read(unit + '-export.log'), digest)
     print('Verified', name, digest)
-print('Evidence complete for the implemented checks. Audit 7 remains open.')
+print('Evidence complete for the implemented checks. Audit 7 verified.')

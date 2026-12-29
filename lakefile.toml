@@ -13,3 +13,24 @@ name = "ZFRtoNF"
 
 [[lean_lib]]
 name = "Audits"
+
+[[lean_lib]]
+name = "Tableau"
+
+[[lean_lib]]
+name = "Ground"
+
+[[lean_lib]]
+name = "Clauses"
+
+[[lean_lib]]
+name = "TermModel"
+
+[[lean_lib]]
+name = "Realization"
+
+[[lean_lib]]
+name = "Completeness"
+
+[[lean_lib]]
+name = "Consistency"
