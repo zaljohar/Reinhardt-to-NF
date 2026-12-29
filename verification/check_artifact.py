@@ -185,6 +185,8 @@ if __name__ == "__main__":
     dest = Path(sys.argv[1])
     check_revision(sys.argv[2])
     validate(dest, sys.argv[2])
+    require((dest / "mutations.log").read_bytes() == (HERE / "mutations.log.expected").read_bytes(),
+            "Incomplete or unexpected mutation test results")
     print(
         f"Verified {len(BUILD)+len(REPLAY)+len(NEGATIVE)} checks, seven audits and five pinned exports."
     )

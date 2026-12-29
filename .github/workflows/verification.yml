@@ -2,6 +2,9 @@ name: Verify Reinhardt to NF
 on: [push, pull_request, workflow_dispatch]
 permissions:
   contents: read
+defaults:
+  run:
+    shell: bash
 jobs:
   verification:
     runs-on: ubuntu-22.04
