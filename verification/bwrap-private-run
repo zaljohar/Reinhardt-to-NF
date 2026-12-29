@@ -1,0 +1,10 @@
+#!/usr/bin/python3
+"""Create a private parent mount if this host lacks /run/user."""
+import os
+import sys
+args = sys.argv[1:]
+for i in range(len(args) - 1):
+    if args[i:i+2] == ["--tmpfs", "/run/user"]:
+        args[i:i] = ["--tmpfs", "/run"]
+        break
+os.execv("/usr/bin/bwrap", ["bwrap", *args])

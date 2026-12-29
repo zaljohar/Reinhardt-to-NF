@@ -1,0 +1,97 @@
+⚠ [1421/1459] Replayed ReinhardtToNF
+warning: ReinhardtToNF.lean: imports `Mathlib.Data.Finset.Lattice.Fold` from package `mathlib`, which is designed for use with the module system; consider adding `module` to the start of this file
+warning: ReinhardtToNF.lean: imports `Mathlib.Data.List.Basic` from package `mathlib`, which is designed for use with the module system; consider adding `module` to the start of this file
+warning: ReinhardtToNF.lean: imports `Mathlib.Logic.Equiv.Defs` from package `mathlib`, which is designed for use with the module system; consider adding `module` to the start of this file
+warning: ReinhardtToNF.lean: imports `Mathlib.Logic.Function.Iterate` from package `mathlib`, which is designed for use with the module system; consider adding `module` to the start of this file
+warning: ReinhardtToNF.lean: imports `Mathlib.Order.Monotone.Basic` from package `mathlib`, which is designed for use with the module system; consider adding `module` to the start of this file
+warning: ReinhardtToNF.lean: imports `Mathlib.Order.WellFounded` from package `mathlib`, which is designed for use with the module system; consider adding `module` to the start of this file
+warning: ReinhardtToNF.lean: imports `Mathlib.Tactic.Tauto` from package `mathlib`, which is designed for use with the module system; consider adding `module` to the start of this file
+info: ReinhardtToNF.lean:938:0: 'RNF.nf_from_shift' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: ReinhardtToNF.lean:939:0: 'RNF.tail_shift' depends on axioms: [propext]
+info: ReinhardtToNF.lean:940:0: 'RNF.full_comprehension_false' depends on axioms: [propext]
+⚠ [1422/1459] Ran ReinhardtToNF:irArts
+warning: ReinhardtToNF.lean: imports `Mathlib.Data.Finset.Lattice.Fold` from package `mathlib`, which is designed for use with the module system; consider adding `module` to the start of this file
+warning: ReinhardtToNF.lean: imports `Mathlib.Data.List.Basic` from package `mathlib`, which is designed for use with the module system; consider adding `module` to the start of this file
+warning: ReinhardtToNF.lean: imports `Mathlib.Logic.Equiv.Defs` from package `mathlib`, which is designed for use with the module system; consider adding `module` to the start of this file
+warning: ReinhardtToNF.lean: imports `Mathlib.Logic.Function.Iterate` from package `mathlib`, which is designed for use with the module system; consider adding `module` to the start of this file
+warning: ReinhardtToNF.lean: imports `Mathlib.Order.Monotone.Basic` from package `mathlib`, which is designed for use with the module system; consider adding `module` to the start of this file
+warning: ReinhardtToNF.lean: imports `Mathlib.Order.WellFounded` from package `mathlib`, which is designed for use with the module system; consider adding `module` to the start of this file
+warning: ReinhardtToNF.lean: imports `Mathlib.Tactic.Tauto` from package `mathlib`, which is designed for use with the module system; consider adding `module` to the start of this file
+⚠ [1453/1459] Replayed ZFRtoNF
+warning: ZFRtoNF.lean: imports `Mathlib.Data.Nat.Notation` from package `mathlib`, which is designed for use with the module system; consider adding `module` to the start of this file
+warning: ZFRtoNF.lean: imports `Mathlib.Tactic.ByContra` from package `mathlib`, which is designed for use with the module system; consider adding `module` to the start of this file
+warning: ZFRtoNF.lean: imports `Mathlib.Logic.Function.Basic` from package `mathlib`, which is designed for use with the module system; consider adding `module` to the start of this file
+warning: ZFRtoNF.lean: imports `Mathlib.Tactic.Tauto` from package `mathlib`, which is designed for use with the module system; consider adding `module` to the start of this file
+warning: ZFRtoNF.lean: imports `Mathlib.Logic.Function.Iterate` from package `mathlib`, which is designed for use with the module system; consider adding `module` to the start of this file
+warning: ZFRtoNF.lean: imports `Mathlib.Data.Quot` from package `mathlib`, which is designed for use with the module system; consider adding `module` to the start of this file
+warning: ZFRtoNF.lean: imports `Mathlib.SetTheory.ZFC.Basic` from package `mathlib`, which is designed for use with the module system; consider adding `module` to the start of this file
+info: ZFRtoNF.lean:2936:0: 'ZR.zfa_with_shift' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: ZFRtoNF.lean:2937:0: 'ZR.nf_of_zfr' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: ZFRtoNF.lean:2938:0: 'ZR.zfsetZF' depends on axioms: [propext, Classical.choice, Quot.sound]
+⚠ [1454/1459] Ran ZFRtoNF:irArts
+warning: ZFRtoNF.lean: imports `Mathlib.Data.Nat.Notation` from package `mathlib`, which is designed for use with the module system; consider adding `module` to the start of this file
+warning: ZFRtoNF.lean: imports `Mathlib.Tactic.ByContra` from package `mathlib`, which is designed for use with the module system; consider adding `module` to the start of this file
+warning: ZFRtoNF.lean: imports `Mathlib.Logic.Function.Basic` from package `mathlib`, which is designed for use with the module system; consider adding `module` to the start of this file
+warning: ZFRtoNF.lean: imports `Mathlib.Tactic.Tauto` from package `mathlib`, which is designed for use with the module system; consider adding `module` to the start of this file
+warning: ZFRtoNF.lean: imports `Mathlib.Logic.Function.Iterate` from package `mathlib`, which is designed for use with the module system; consider adding `module` to the start of this file
+warning: ZFRtoNF.lean: imports `Mathlib.Data.Quot` from package `mathlib`, which is designed for use with the module system; consider adding `module` to the start of this file
+warning: ZFRtoNF.lean: imports `Mathlib.SetTheory.ZFC.Basic` from package `mathlib`, which is designed for use with the module system; consider adding `module` to the start of this file
+⚠ [1457/1459] Replayed Audits
+warning: ZFRtoNF.lean: imports `Mathlib.Data.Nat.Notation` from package `mathlib`, which is designed for use with the module system; consider adding `module` to the start of this file
+warning: ZFRtoNF.lean: imports `Mathlib.Tactic.ByContra` from package `mathlib`, which is designed for use with the module system; consider adding `module` to the start of this file
+warning: ZFRtoNF.lean: imports `Mathlib.Logic.Function.Basic` from package `mathlib`, which is designed for use with the module system; consider adding `module` to the start of this file
+warning: ZFRtoNF.lean: imports `Mathlib.Tactic.Tauto` from package `mathlib`, which is designed for use with the module system; consider adding `module` to the start of this file
+warning: ZFRtoNF.lean: imports `Mathlib.Logic.Function.Iterate` from package `mathlib`, which is designed for use with the module system; consider adding `module` to the start of this file
+warning: ZFRtoNF.lean: imports `Mathlib.Data.Quot` from package `mathlib`, which is designed for use with the module system; consider adding `module` to the start of this file
+warning: ZFRtoNF.lean: imports `Mathlib.SetTheory.ZFC.Basic` from package `mathlib`, which is designed for use with the module system; consider adding `module` to the start of this file
+warning: ZFRtoNF.lean: imports `Mathlib.Data.Nat.Notation` from package `mathlib`, which is designed for use with the module system; consider adding `module` to the start of this file
+warning: ZFRtoNF.lean: imports `Mathlib.Tactic.ByContra` from package `mathlib`, which is designed for use with the module system; consider adding `module` to the start of this file
+warning: ZFRtoNF.lean: imports `Mathlib.Logic.Function.Basic` from package `mathlib`, which is designed for use with the module system; consider adding `module` to the start of this file
+warning: ZFRtoNF.lean: imports `Mathlib.Tactic.Tauto` from package `mathlib`, which is designed for use with the module system; consider adding `module` to the start of this file
+warning: ZFRtoNF.lean: imports `Mathlib.Logic.Function.Iterate` from package `mathlib`, which is designed for use with the module system; consider adding `module` to the start of this file
+warning: ZFRtoNF.lean: imports `Mathlib.Data.Quot` from package `mathlib`, which is designed for use with the module system; consider adding `module` to the start of this file
+warning: ZFRtoNF.lean: imports `Mathlib.SetTheory.ZFC.Basic` from package `mathlib`, which is designed for use with the module system; consider adding `module` to the start of this file
+warning: ReinhardtToNF.lean: imports `Mathlib.Data.Finset.Lattice.Fold` from package `mathlib`, which is designed for use with the module system; consider adding `module` to the start of this file
+warning: ReinhardtToNF.lean: imports `Mathlib.Data.List.Basic` from package `mathlib`, which is designed for use with the module system; consider adding `module` to the start of this file
+warning: ReinhardtToNF.lean: imports `Mathlib.Logic.Equiv.Defs` from package `mathlib`, which is designed for use with the module system; consider adding `module` to the start of this file
+warning: ReinhardtToNF.lean: imports `Mathlib.Logic.Function.Iterate` from package `mathlib`, which is designed for use with the module system; consider adding `module` to the start of this file
+warning: ReinhardtToNF.lean: imports `Mathlib.Order.Monotone.Basic` from package `mathlib`, which is designed for use with the module system; consider adding `module` to the start of this file
+warning: ReinhardtToNF.lean: imports `Mathlib.Order.WellFounded` from package `mathlib`, which is designed for use with the module system; consider adding `module` to the start of this file
+warning: ReinhardtToNF.lean: imports `Mathlib.Tactic.Tauto` from package `mathlib`, which is designed for use with the module system; consider adding `module` to the start of this file
+warning: ReinhardtToNF.lean: imports `Mathlib.Data.Finset.Lattice.Fold` from package `mathlib`, which is designed for use with the module system; consider adding `module` to the start of this file
+warning: ReinhardtToNF.lean: imports `Mathlib.Data.List.Basic` from package `mathlib`, which is designed for use with the module system; consider adding `module` to the start of this file
+warning: ReinhardtToNF.lean: imports `Mathlib.Logic.Equiv.Defs` from package `mathlib`, which is designed for use with the module system; consider adding `module` to the start of this file
+warning: ReinhardtToNF.lean: imports `Mathlib.Logic.Function.Iterate` from package `mathlib`, which is designed for use with the module system; consider adding `module` to the start of this file
+warning: ReinhardtToNF.lean: imports `Mathlib.Order.Monotone.Basic` from package `mathlib`, which is designed for use with the module system; consider adding `module` to the start of this file
+warning: ReinhardtToNF.lean: imports `Mathlib.Order.WellFounded` from package `mathlib`, which is designed for use with the module system; consider adding `module` to the start of this file
+warning: ReinhardtToNF.lean: imports `Mathlib.Tactic.Tauto` from package `mathlib`, which is designed for use with the module system; consider adding `module` to the start of this file
+⚠ [1458/1459] Ran Audits:irArts
+warning: ZFRtoNF.lean: imports `Mathlib.Data.Nat.Notation` from package `mathlib`, which is designed for use with the module system; consider adding `module` to the start of this file
+warning: ZFRtoNF.lean: imports `Mathlib.Tactic.ByContra` from package `mathlib`, which is designed for use with the module system; consider adding `module` to the start of this file
+warning: ZFRtoNF.lean: imports `Mathlib.Logic.Function.Basic` from package `mathlib`, which is designed for use with the module system; consider adding `module` to the start of this file
+warning: ZFRtoNF.lean: imports `Mathlib.Tactic.Tauto` from package `mathlib`, which is designed for use with the module system; consider adding `module` to the start of this file
+warning: ZFRtoNF.lean: imports `Mathlib.Logic.Function.Iterate` from package `mathlib`, which is designed for use with the module system; consider adding `module` to the start of this file
+warning: ZFRtoNF.lean: imports `Mathlib.Data.Quot` from package `mathlib`, which is designed for use with the module system; consider adding `module` to the start of this file
+warning: ZFRtoNF.lean: imports `Mathlib.SetTheory.ZFC.Basic` from package `mathlib`, which is designed for use with the module system; consider adding `module` to the start of this file
+warning: ZFRtoNF.lean: imports `Mathlib.Data.Nat.Notation` from package `mathlib`, which is designed for use with the module system; consider adding `module` to the start of this file
+warning: ZFRtoNF.lean: imports `Mathlib.Tactic.ByContra` from package `mathlib`, which is designed for use with the module system; consider adding `module` to the start of this file
+warning: ZFRtoNF.lean: imports `Mathlib.Logic.Function.Basic` from package `mathlib`, which is designed for use with the module system; consider adding `module` to the start of this file
+warning: ZFRtoNF.lean: imports `Mathlib.Tactic.Tauto` from package `mathlib`, which is designed for use with the module system; consider adding `module` to the start of this file
+warning: ZFRtoNF.lean: imports `Mathlib.Logic.Function.Iterate` from package `mathlib`, which is designed for use with the module system; consider adding `module` to the start of this file
+warning: ZFRtoNF.lean: imports `Mathlib.Data.Quot` from package `mathlib`, which is designed for use with the module system; consider adding `module` to the start of this file
+warning: ZFRtoNF.lean: imports `Mathlib.SetTheory.ZFC.Basic` from package `mathlib`, which is designed for use with the module system; consider adding `module` to the start of this file
+warning: ReinhardtToNF.lean: imports `Mathlib.Data.Finset.Lattice.Fold` from package `mathlib`, which is designed for use with the module system; consider adding `module` to the start of this file
+warning: ReinhardtToNF.lean: imports `Mathlib.Data.List.Basic` from package `mathlib`, which is designed for use with the module system; consider adding `module` to the start of this file
+warning: ReinhardtToNF.lean: imports `Mathlib.Logic.Equiv.Defs` from package `mathlib`, which is designed for use with the module system; consider adding `module` to the start of this file
+warning: ReinhardtToNF.lean: imports `Mathlib.Logic.Function.Iterate` from package `mathlib`, which is designed for use with the module system; consider adding `module` to the start of this file
+warning: ReinhardtToNF.lean: imports `Mathlib.Order.Monotone.Basic` from package `mathlib`, which is designed for use with the module system; consider adding `module` to the start of this file
+warning: ReinhardtToNF.lean: imports `Mathlib.Order.WellFounded` from package `mathlib`, which is designed for use with the module system; consider adding `module` to the start of this file
+warning: ReinhardtToNF.lean: imports `Mathlib.Tactic.Tauto` from package `mathlib`, which is designed for use with the module system; consider adding `module` to the start of this file
+warning: ReinhardtToNF.lean: imports `Mathlib.Data.Finset.Lattice.Fold` from package `mathlib`, which is designed for use with the module system; consider adding `module` to the start of this file
+warning: ReinhardtToNF.lean: imports `Mathlib.Data.List.Basic` from package `mathlib`, which is designed for use with the module system; consider adding `module` to the start of this file
+warning: ReinhardtToNF.lean: imports `Mathlib.Logic.Equiv.Defs` from package `mathlib`, which is designed for use with the module system; consider adding `module` to the start of this file
+warning: ReinhardtToNF.lean: imports `Mathlib.Logic.Function.Iterate` from package `mathlib`, which is designed for use with the module system; consider adding `module` to the start of this file
+warning: ReinhardtToNF.lean: imports `Mathlib.Order.Monotone.Basic` from package `mathlib`, which is designed for use with the module system; consider adding `module` to the start of this file
+warning: ReinhardtToNF.lean: imports `Mathlib.Order.WellFounded` from package `mathlib`, which is designed for use with the module system; consider adding `module` to the start of this file
+warning: ReinhardtToNF.lean: imports `Mathlib.Tactic.Tauto` from package `mathlib`, which is designed for use with the module system; consider adding `module` to the start of this file
+Build completed successfully (1459 jobs).

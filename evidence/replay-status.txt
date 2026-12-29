@@ -1,0 +1,9 @@
+PASS endpoints-paranoid
+PASS safe-paranoid
+PASS Challenge-paranoid
+PASS endpoints-strict
+PASS safe-strict
+PASS comparison
+PASS changed-statement (expected rejection)
+PASS forbidden (expected rejection)
+OPEN audit 7 (syntactic consistency transfer)

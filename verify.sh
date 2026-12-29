@@ -1,0 +1,48 @@
+#!/usr/bin/env bash
+set -euo pipefail
+cd "$(dirname "$0")"
+export PATH="$(lean --print-prefix)/bin:$PATH"
+export LEAN_ABORT_ON_PANIC=1
+out="$PWD/report"
+mkdir -p "$out"
+run() {
+  local name=$1
+  shift
+  echo "Running $name"
+  if "$@" >"$out/$name.log" 2>&1; then
+    echo "PASS $name" >>"$out/status.txt"
+  else
+    echo "FAIL $name" >>"$out/status.txt"
+    tail -25 "$out/$name.log"
+    return 1
+  fi
+}
+: >"$out/status.txt"
+run versions lean --version
+run integrity sha256sum -c uploads.sha256 verification/freeze.sha256
+run build lake build
+export LEAN_PATH="$(lake env printenv LEAN_PATH)"
+for module in ReinhardtToNF ZFRtoNF Audits; do
+  run "kernel-$module" lean --trust=0 "$module.lean"
+done
+export INVENTORY_EXPORT="$out/safe.txt"
+run inventory lean --trust=0 verification/Inventory.lean
+cp verification/{roots.txt,*.json,Challenge.lean,Solution.lean,prim.txt} "$out/"
+cp AUDIT.md "$out/"
+cd "$out"
+export LEAN_PATH="$PWD:$LEAN_PATH"
+for set in endpoints safe; do
+  list=roots
+  if [[ $set == safe ]]; then list=safe; fi
+  mapfile -t roots < "$list.txt"
+  leanexport Audits -- "${roots[@]}" > "$set.ndjson" 2>"$set-export.log"
+done
+run coverage python3 ../verification/check_exports.py
+read -ra prim <prim.txt
+sed '/^theorem transfer/,/^  Review.dependencies U/c\theorem transfer : True := True.intro' Challenge.lean > Control.lean
+for mod in Challenge Solution Control; do
+  run "compile-$mod" lean --trust=0 -o "$mod.olean" "$mod.lean"
+  leanexport "$mod" -- Frozen.transfer Frozen.shift Frozen.graph "${prim[@]}" >"$mod.ndjson" 2>"$mod-export.log"
+done
+sha256sum *.ndjson > exports.sha256
+bash ../verification/replay.sh
