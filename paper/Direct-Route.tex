@@ -1,0 +1,218 @@
+\documentclass[11pt]{article}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{microtype}
+\usepackage[letterpaper,margin=1.04in]{geometry}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{booktabs}
+\usepackage{xcolor}
+\usepackage[colorlinks=true,linkcolor=black,urlcolor=blue!45!black,citecolor=blue!45!black]{hyperref}
+\hypersetup{pdftitle={The Direct Route from a Reinhardt Embedding to New Foundations}}
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\theoremstyle{remark}
+\newtheorem*{remark}{Remark}
+\newcommand{\ZF}{\mathrm{ZF}}
+\newcommand{\ZFR}{\mathrm{ZFR}}
+\newcommand{\NF}{\mathrm{NF}}
+\newcommand{\Con}{\operatorname{Con}}
+\newcommand{\dom}{\operatorname{dom}}
+\newcommand{\rec}{\operatorname{rec}}
+\newcommand{\rank}{\operatorname{rank}}
+\newcommand{\eps}{\mathrel{\varepsilon}}
+\newcommand{\code}[1]{\texttt{#1}}
+\setlength{\emergencystretch}{2em}
+\title{The Direct Route from a Reinhardt Embedding\\ to New Foundations}
+\author{}
+\date{Draft}
+\begin{document}
+\maketitle
+\begin{abstract}
+$\ZFR$ is $\ZF$, without Choice, together with a nontrivial elementary embedding $j$ of the universe into itself, where $j$ may be used in Separation and Replacement. We show that if $\ZFR$ is consistent, then so is Quine's $\NF$. The proof uses no forcing and no model with atoms. The embedding shifts its critical sequence by one term. A homogeneous graph with two codes, adapted from a manuscript communicated by Hanson, turns this shift into a power set operation. The direct limit along $j$ is then a model of $\NF$. The construction has been checked in Lean~4.
+\end{abstract}
+
+\section{Introduction}
+$\ZFR$ is $\ZF$ in the language with an added function symbol $j$. Separation and Replacement hold for all formulas of this language. The remaining axioms say that $j$ is not the identity and that
+\[
+\varphi(x_1,\dots,x_k)\ \longleftrightarrow\ \varphi(j(x_1),\dots,j(x_k))
+\]
+for every formula $\varphi$ without $j$. By Kunen's theorem \cite{kunen}, $\ZFR$ refutes Choice, so we avoid Choice throughout.
+
+$\NF$ has Extensionality and the existence of $\{x:\varphi(x)\}$ for every stratified formula $\varphi$, with parameters \cite{quine}. A formula is \emph{stratified} if its variables can be given natural numbers as types so that the type of $y$ is one more than the type of $x$ for each part $x\in y$, and the types are equal for each part $x=y$. A formula with such types is called \emph{typed}.
+
+\begin{theorem}\label{main}
+If $\ZFR$ is consistent, then $\NF$ is consistent.
+\end{theorem}
+
+The consistency of $\NF$ is known from much weaker assumptions: $\Con(\ZF)\Rightarrow\Con(\NF)$ is formalized in \cite{hansonproof}. The purpose of this note is the short route that the embedding $j$ makes possible. A companion paper \cite{companion} proves Theorem~\ref{main} through a permutation model with atoms and an automorphism. Here both are avoided. The levels of the model of $\NF$ are built as ordinary sets inside $\ZFR$.
+
+\paragraph{Sources.} The graph and the two codes in Sections~\ref{graph} and~\ref{codes} are adapted from a four-page AI-generated manuscript communicated by James E.~Hanson \cite{hanson}, where the shift is obtained from $\ZF$ by other means. The passage from a shift of power sets to $\NF$ goes back to Boffa \cite{boffa77,boffa88}.
+
+\paragraph{Conventions.} A \emph{sequence} is a strictly increasing map from $\omega$ to the ordinal $\lambda$ fixed in Section~\ref{shift}. Write $u^-(n)=u(n+1)$, and write $u\le v$ if $u(n)\le v(n)$ for all $n$.
+
+\section{The shifted sequence}\label{shift}
+Work in $\ZFR$. If $a$ is defined from $b$ by a formula without $j$, then $j(a)$ is defined in the same way from $j(b)$. In particular $j(n)=n$ for $n\in\omega$, and $j(\omega)=\omega$.
+
+\begin{lemma}\label{seq}
+There are an ordinal $\lambda$ and a strictly increasing $s\colon\omega\to\lambda$, cofinal in $\lambda$, with $j(\lambda)=\lambda$ and $j(s)=s^-$.
+\end{lemma}
+\begin{proof}
+First, $j$ moves an ordinal. Suppose not, and let $x$ have least rank with $j(x)\ne x$. Then $\rank j(x)=j(\rank x)=\rank x$, so $j$ fixes all members of $x$ and of $j(x)$. For every such $y$ we get $y\in x\leftrightarrow j(y)\in j(x)\leftrightarrow y\in j(x)$. Hence $x=j(x)$, a contradiction.
+
+Let $\kappa_0$ be the least ordinal moved. If $j(\kappa_0)<\kappa_0$, then $j(j(\kappa_0))=j(\kappa_0)$ and so $j(\kappa_0)=\kappa_0$, a contradiction. So $\kappa_0<j(\kappa_0)$. Put $\kappa_{n+1}=j(\kappa_n)$, using Replacement for formulas with $j$. Let $s(n)=\kappa_n$ and $\lambda=\sup_n\kappa_n$. By elementarity $s$ is strictly increasing. Finally
+\[
+j(s)(n)=j(s)(j(n))=j(s(n))=s(n+1),
+\]
+so $j(s)=s^-$ and $j(\lambda)=\sup s^-=\lambda$.
+\end{proof}
+
+\section{The graph}\label{graph}
+Call sequences $v$ and $w$ \emph{compatible} if $v\le w^-$ and $w\le v^-$.
+
+\begin{lemma}\label{meet}
+If $v\le u^-$, then some sequence $w\le u$ is compatible with $v$.
+\end{lemma}
+\begin{proof}
+Let $w(n)=\min(u(n),v(n))$. Then $w$ is strictly increasing, $w\le u$ and $w\le v\le v^-$. Also $v(n)\le u(n+1)$ and $v(n)\le v(n+1)$, so $v\le w^-$.
+\end{proof}
+
+\paragraph{Colours.} A \emph{colour} is a pair $(v,d)$, where $v$ is a sequence and $d$ is a set of records. A \emph{record} consists of a finite list of colours and four relations on $\omega$. Every colour $(v',d')$ listed in a record of $d$ must satisfy $v'(0)<v(0)$. This is a recursion on $v(0)<\lambda$, and the colours form a set.
+
+\paragraph{Vertices.} By recursion on $n\in\omega$, a \emph{vertex} of stage $n$ is a triple $(n,c,B)$, where $c$ is a colour and $B$ is a set of vertices of stage less than $n$ whose sequences are compatible with the sequence of $c$. Write $B_x$ for the set $B$ of a vertex $x$. Two vertices are \emph{adjacent} if one of them belongs to the set $B$ of the other. So adjacent vertices have compatible sequences, and vertices of equal stage are not adjacent.
+
+Let $G$ be the group of permutations of the set of vertices that preserve colour and adjacency.
+
+\begin{lemma}[Homogeneity]\label{hom}
+Every finite one-to-one partial map $p$ between vertices that preserves colour, adjacency and non-adjacency extends to a member of $G$.
+\end{lemma}
+\begin{proof}
+We enlarge $p$ in steps to partial maps $R$ with the same properties, except finiteness, such that:
+\begin{itemize}
+\item the stages occurring in the domain and in the range are bounded;
+\item if $(q,q')\in R$ is not in $p$, then $B_q$ is contained in the domain and $B_{q'}$ is contained in the range.
+\end{itemize}
+
+Suppose all vertices of stage less than $n$ are in the domain. Let $m$ be the least number above $n$ and above all stages in the range. For each $x$ of stage $n$ outside the domain, let $x'$ be the vertex of stage $m$ with the colour of $x$ and the set
+\[
+B_{x'}=\{R(y):y\in B_x\}\ \cup\ \{p(q):q\in\dom p,\ x\in B_q\}.
+\]
+The sequences of these vertices are compatible with that of $x'$, because $R$ and $p$ preserve colours. Add all pairs $(x,x')$.
+
+Let $(q,q')$ be an old pair. Since $x'$ has larger stage than $q'$, they are adjacent if and only if $q'\in B_{x'}$. This holds if and only if $q\in B_x$, or $q\in\dom p$ and $x\in B_q$. If $x\in B_q$ for some old $q\notin\dom p$, then $x$ would already be in the domain. So $x'$ and $q'$ are adjacent if and only if $x$ and $q$ are. New vertices have equal stage on each side, so they are not adjacent.
+
+The map $x\mapsto x'$ is one-to-one. The first part of $B_{x'}$ comes from vertices of stage less than $n$, and the second from vertices of stage greater than $n$. So $B_{x'}$ determines $B_x$, and with the stage and the colour this determines $x$. New images differ from old ones, because their stage is larger.
+
+Treat the range in the same way, and repeat for every $n$. The union is in $G$. Each step is defined explicitly, so Choice is not used.
+\end{proof}
+
+\section{The two codes}\label{codes}
+$G$ acts on lists of vertices, on sets of lists, and so on. An object $S$ is \emph{symmetric} if there is a finite set $c$ of vertices such that every $g\in G$ fixing each member of $c$ fixes $S$. Then $c$ is called a \emph{support} of $S$. For a sequence $u$ let
+\begin{itemize}
+\item $X(u)$ be the set of finite lists of vertices whose sequences are all $\le u$;
+\item $D(u)$ be the set of symmetric subsets of $X(u)$;
+\item $D^2(u)$ be the set of symmetric subsets of $D(u)$.
+\end{itemize}
+
+\begin{proposition}\label{bij}
+There is a bijection $P(u)$ from $D(u^-)$ onto $D^2(u)$ that commutes with $G$. It is defined from $\lambda$ and $u$ by a formula without $j$.
+\end{proposition}
+\begin{proof}
+We give one-to-one maps in both directions that commute with $G$. The Cantor--Bernstein construction then gives $P(u)$ by an explicit rule.
+
+\medskip\noindent\textbf{From $D(u^-)$ to $D^2(u)$.} For $b=(y_0,\dots,y_{k-1})\in X(u^-)$, let $E_1(b)$ be the set of constant lists $(x,\dots,x)$ of length $i+1$ such that $i<k$, the sequence of $x$ is $\le u$, and $x$ is adjacent to $y_i$. $E_1$ commutes with $G$, so the entries of $b$ support $E_1(b)$, and $E_1(b)\in D(u)$.
+
+\emph{$E_1$ is one-to-one.} Let $E_1(b)=E_1(b')$, and let $v$ be the sequence of $y_i$. By Lemma~\ref{meet} there is $w\le u$ compatible with $v$. Let $x$ have colour $(w,\varnothing)$, set $B_x=\{y_i\}$, and a stage above that of $y_i$ and of all entries of $b'$. The list of $i+1$ copies of $x$ is in $E_1(b)=E_1(b')$, so $b'$ has an entry with index $i$, and it is adjacent to $x$. Its stage is smaller than that of $x$, so it belongs to $B_x$ and equals $y_i$. By symmetry $b=b'$.
+
+The required map sends $S$ to $\{E_1(b):b\in S\}$.
+
+\medskip\noindent\textbf{From $D^2(u)$ to $D(u^-)$.} For lists $l$ and $b$, let $\rec(l,b)$ be the record consisting of the list of colours of $l$ and four relations: equality and adjacency between entries of $l$, and equality and adjacency between entries of $l$ and entries of $b$. Consider a nonempty list in $X(u^-)$ with first entry $z$ of colour $(v,d)$ and remaining list $b$. Let $E_2(z,b)$ be the set of $l\in X(u)$ whose sequences all start below $v(0)$ and for which $\rec(l,b)\in d$. Let $E_2$ of the empty list be $\varnothing$. Again $E_2$ commutes with $G$ and takes values in $D(u)$.
+
+\emph{Every $Y\in D(u)$ is a value of $E_2$.} Let $c$ be a finite list whose entries support $Y$. Let $b$ list the entries of $c$ with sequence $\le u^-$, let $d=\{\rec(l,b):l\in Y\}$, and let $z=(0,(u^-,d),\varnothing)$. The colour $(u^-,d)$ is allowed, since a sequence $\le u$ starts at or below $u(0)<u(1)=u^-(0)$. Clearly $Y\subseteq E_2(z,b)$.
+
+Let $l\in E_2(z,b)$. Then $\rec(l,b)=\rec(l',b)$ for some $l'\in Y$. Let $p$ send $l'$ to $l$ entry by entry and fix every entry of $c$. We check that $p$ satisfies the hypotheses of Lemma~\ref{hom}. Within the lists, and between them and $b$, this holds because the records agree. Let $w$ be an entry of $c$ that is not in $b$, so its sequence is not $\le u^-$. Entries $x$ of $l$ and $l'$ have sequences $\le u\le u^-$, so $x\ne w$. If $x$ were adjacent to $w$, compatibility would bound the sequence of $w$ by the shifted sequence of $x$, hence by $u^-$, a contradiction. So $p$ preserves equality and adjacency here too.
+
+By Lemma~\ref{hom}, $p$ extends to some $g\in G$. It fixes every entry of $c$, so $gY=Y$ and $l=g(l')\in Y$. Hence $Y=E_2(z,b)$.
+
+The required map sends $T$ to $\{b\in X(u^-):E_2(b)\in T\}$. It is one-to-one because every member of $D(u)$ is a value of $E_2$.
+\end{proof}
+
+\section{The model of New Foundations}\label{model}
+Let $s_0=s$ and $s_{n+1}=(s_n)^-$. \emph{Level $n$} is the set of pairs $(n,x)$ with $x\in D(s_n)$. For $(n,x)$ in level $n$ and $(n+1,y)$ in level $n+1$, put $(n,x)\eps(n+1,y)$ if $x\in P(s_n)(y)$. A typed formula is interpreted \emph{in the levels from $k$ on} by letting a variable of type $i$ range over level $k+i$ and reading $\in$ as $\eps$.
+
+\begin{lemma}\label{levels}
+The levels have these properties.
+\begin{enumerate}
+\item[(1)] Elements of level $n+1$ with the same $\eps$-members are equal.
+\item[(2)] For every typed formula $\varphi$ and all parameters, the elements of level $n$ satisfying $\varphi$ are exactly the $\eps$-members of some element of level $n+1$.
+\item[(3)] $J(n,x)=(n+1,j(x))$ maps level $n$ into level $n+1$. A typed formula holds of given elements in the levels from $k$ on if and only if it holds of their $J$-images in the levels from $k+1$ on.
+\end{enumerate}
+\end{lemma}
+\begin{proof}
+(1) holds because $P(s_n)$ is one-to-one.
+
+(2) Let $T$ be the set of $x\in D(s_n)$ such that $(n,x)$ satisfies $\varphi$. Since $G$ acts on every level and preserves $\eps$, $T$ is supported by the union of supports of the finitely many parameters. So $T\in D^2(s_n)$, and $T=P(s_n)(y)$ for some $y$.
+
+(3) By Lemma~\ref{seq} we have $j(\lambda)=\lambda$ and $j(s_n)=s_{n+1}$. By Proposition~\ref{bij}, $D(u)$ and $P(u)$ are defined from $\lambda$ and $u$ without $j$. So $j(D(s_n))=D(s_{n+1})$ and $j(P(s_n))=P(s_{n+1})$, and the claim follows from the elementarity of $j$.
+\end{proof}
+
+Call two elements of the levels equivalent if they have a common image under iterates of $J$. Let $N$ be the set of classes. It is not empty, since $\varnothing\in D(s_0)$. Let $A\mathrel{E}B$ hold if $A=[a]$ and $B=[b]$ for some $a\eps b$. Every class has a representative in every sufficiently high level.
+
+\begin{lemma}\label{limit}
+A typed formula holds of some elements in the levels from $k$ on if and only if it holds of their classes in $(N,E)$.
+\end{lemma}
+\begin{proof}
+By induction on the formula. Atomic formulas follow from Lemma~\ref{levels}(3), and the connectives are immediate. Consider $\forall x\,\psi$, where $x$ has type $i$. Suppose it holds in the levels from $k$ on, and let $[a]$ be any class, with $a$ in level $m$. Apply $J$ to the other elements $m$ times, and to $a$ $k+i$ times. The other elements now lie in the levels from $k+m$ on, and the image of $a$ lies in level $k+m+i$, as required. The classes are unchanged, and by Lemma~\ref{levels}(3) the formula still holds. So $\psi$ holds of the new elements, and by the induction hypothesis it holds of the classes. The converse is immediate from the induction hypothesis.
+\end{proof}
+
+\begin{theorem}\label{nf}
+$(N,E)$ is a model of $\NF$.
+\end{theorem}
+\begin{proof}
+\emph{Extensionality.} Given two classes with the same $E$-members, choose representatives in the same level $n+1$. By Lemma~\ref{limit} they have the same $\eps$-members, so they are equal by Lemma~\ref{levels}(1).
+
+\emph{Stratified comprehension.} Let $\varphi$ be stratified, with parameters in $N$. There are finitely many parameters, so for large $k$ they have representatives in the levels from $k$ on that match their types. Lemma~\ref{levels}(2) gives an element $b$ whose $\eps$-members are exactly the solutions of $\varphi$. The statement $\forall x\,(x\in b\leftrightarrow\varphi(x))$ is typed, so by Lemma~\ref{limit} it holds of the classes in $N$.
+\end{proof}
+
+Theorem~\ref{main} follows by the completeness theorem: if $\ZFR$ is consistent it has a model, and the construction inside that model yields a model of $\NF$.
+
+\begin{remark}
+The construction can be carried out inside $\ZFR$, because $N$ is a set there and $j$ fixes every code of a formula. So $\ZFR$ proves the consistency of $\NF$.
+\end{remark}
+
+\section{The formalization}\label{lean}
+The construction is formalized in Lean~4 with Mathlib, in the file \code{paper/DirectRoute.lean} of \cite{repo}. The theorem \code{ZR.nf\_direct} states that every model of $\ZFR$ yields a model of $\NF$. The file has no \code{sorry} and no added axioms. It was compiled with Lean~4.33.1 and also accepted by the separate checker \code{leanchecker}. All sets are built inside an arbitrary first-order model of $\ZFR$, so Lean's own Choice is not available for them.
+
+\begin{center}
+\begin{tabular}{ll}
+\toprule
+In this paper & In Lean \\
+\midrule
+Lemma~\ref{seq} & \code{step1} \\
+Lemma~\ref{meet} & \code{Sq.meet} \\
+Lemma~\ref{hom} & \code{homog} \\
+Proposition~\ref{bij} & \code{E1\_inj}, \code{E2\_onto}, \code{PP\_all} \\
+Lemma~\ref{levels} & \code{lv\_ext}, \code{lv\_comp}, \code{Jl\_elem} \\
+Lemma~\ref{limit} & \code{RNF.limit} \\
+Theorem~\ref{nf} & \code{RNF.nf\_of\_elem}, \code{nf\_direct} \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+This file does not contain the step from models to Theorem~\ref{main}, nor the remark at the end of Section~\ref{model}. The implication $\Con(\ZFR)\Rightarrow\Con(\NF)$ itself is checked separately in \cite{repo}, by the route of the companion paper. The Lean file codes lists as finite sets of numbered vertices, and defines $E_1$ with one numbered vertex instead of repeated copies. The separate file is not part of the pinned verification described in the repository's README.
+
+\medskip
+\noindent{\small\textbf{Declaration.} The Lean proof and this text were developed with the assistance of the AI system Claude. The conclusion is relative: $\ZFR$ is assumed to be consistent, not proved to be.}
+
+\begin{thebibliography}{9}
+\setlength{\itemsep}{.28em}
+\bibitem{boffa77} M. Boffa, \href{https://doi.org/10.2307/2272122}{\emph{The consistency problem for NF}}, J. Symbolic Logic \textbf{42} (1977), 215--220.
+\bibitem{boffa88} M. Boffa, \emph{ZFJ and the Consistency Problem for NF}, Jahrbuch der Kurt G\"odel Gesellschaft, Vienna, 1988, 102--106.
+\bibitem{hansonproof} \href{https://github.com/zaljohar/HANSON-PROOF}{\emph{HANSON-PROOF}}, Lean formalization and papers.
+\bibitem{hanson} \href{https://github.com/zaljohar/HANSON-PROOF/blob/main/paper/boffa-zfc.pdf}{\emph{A Power-Set Shift on Scott Cardinals: Boffa's Question and the Consistency of ZF}}. Four-page AI-generated manuscript communicated by James E.~Hanson.
+\bibitem{kunen} K. Kunen, \href{https://doi.org/10.2307/2269948}{\emph{Elementary embeddings and infinitary combinatorics}}, J. Symbolic Logic \textbf{36} (1971), 407--413.
+\bibitem{quine} W. V. Quine, \href{https://doi.org/10.1080/00029890.1937.11987928}{\emph{New Foundations for Mathematical Logic}}, Amer. Math. Monthly \textbf{44} (1937), 70--80.
+\bibitem{companion} \href{https://github.com/zaljohar/Reinhardt-to-NF/blob/main/paper/Reinhardt-to-NF.pdf}{\emph{From a Reinhardt Embedding to New Foundations: A Relative-Consistency Proof in Lean~4}}, in \cite{repo}.
+\bibitem{repo} \href{https://github.com/zaljohar/Reinhardt-to-NF}{\emph{Reinhardt-to-NF}}, Lean formalization and papers.
+\end{thebibliography}
+\end{document}
