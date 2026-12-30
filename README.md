@@ -23,21 +23,32 @@ There is no forcing, no model with atoms and no permutation model. The language 
 | [Consistency.lean](Consistency.lean) | the theories ZFR and NF in first-order syntax, and the consistency theorem |
 | [Completeness.lean](Completeness.lean), [Tableau.lean](Tableau.lean), [Ground.lean](Ground.lean), [Clauses.lean](Clauses.lean), [TermModel.lean](TermModel.lean), [Realization.lean](Realization.lean) | a finite tableau calculus with its soundness and completeness |
 | [PlainZFR.lean](PlainZFR.lean), [ScopedNF.lean](ScopedNF.lean) | equivalent presentations of the axioms of ZFR and NF |
-| [Stress.lean](Stress.lean) | further tests of the definitions, and the consistency theorem again through those presentations |
+| [Stress.lean](Stress.lean), [Audits.lean](Audits.lean) | further tests of the definitions, and the main theorems again by separate assembly |
 
 The paper lists the Lean name of each lemma.
 
-## Check it
+## Checks
 
-With [elan](https://github.com/leanprover/elan) installed, run in a clean checkout:
+This branch has its own version of the larger set of checks on the main branch, adapted to the direct proof.
+
+| Check | What it does |
+|---|---|
+| Kernels | Lean's default and paranoid kernels, Lean4Lean, NanoDa, con-leche and con-ron replay the exported proofs. `leanchecker` replays all modules |
+| Statement comparison | The comparator checks eight restated theorems against the project, and must reject a weakened statement |
+| Axioms | Only `propext`, `Classical.choice` and `Quot.sound` are used. A run that forbids them must fail |
+| Dependencies | The proof graph must contain each step of the direct route, and nothing from the route through atoms |
+| Audits | Seven groups of theorems test the definitions. See [AUDIT.md](AUDIT.md) |
+| Tamper tests | A validator must reject sixteen altered copies of the evidence |
+
+The [workflow](.github/workflows/verification.yml) runs all of this on every push, then downloads its own evidence and replays it again. Each run keeps its logs and proof exports as downloadable archives. The pinned digests in [verification](verification) were generated from this branch's own build. A change to a proof needs reviewed new pins.
+
+To run the checks on Linux, with elan, Python 3, zstd and Bubblewrap installed, use a clean checkout:
 
 ```bash
 bash cache.sh
 bash verify.sh
 ```
 
-The script builds everything, checks that the main theorems use only `propext`, `Classical.choice` and `Quot.sound`, and replays all modules with `leanchecker`. The larger set of checks on the main branch has not been applied to this branch.
-
 ## Provenance
 
-The graph and the two codes are adapted from a [four-page AI-generated manuscript](https://github.com/zaljohar/HANSON-PROOF/blob/main/paper/boffa-zfc.pdf) communicated by James E. Hanson. The passage from a power-set shift to NF goes back to Boffa. The six general logic modules come from [boffaMac-to-NF at 96e1b9f](https://github.com/zaljohar/boffaMac-to-NF/tree/96e1b9feb3e77e63a759d229054c8332e49fbcc4/Boffa-MacLane-to-NF). `Consistency.lean`, `PlainZFR.lean`, `ScopedNF.lean` and `Stress.lean` come from the main branch. `ScopedNF.lean` is unchanged, and the other three are adapted to `ZR.nf_direct` and to a language without atoms. `DirectRoute.lean` and the paper were developed with the assistance of the AI system Claude. The main branch credits OpenAI Codex for assistance with its Lean files.
+The graph and the two codes are adapted from a [four-page AI-generated manuscript](https://github.com/zaljohar/HANSON-PROOF/blob/main/paper/boffa-zfc.pdf) communicated by James E. Hanson. The passage from a power-set shift to NF goes back to Boffa. The six general logic modules come from [boffaMac-to-NF at 96e1b9f](https://github.com/zaljohar/boffaMac-to-NF/tree/96e1b9feb3e77e63a759d229054c8332e49fbcc4/Boffa-MacLane-to-NF). `Consistency.lean`, `PlainZFR.lean`, `ScopedNF.lean`, `Stress.lean`, `Audits.lean` and the verification suite come from the main branch. `ScopedNF.lean` is unchanged, and the others are adapted to `ZR.nf_direct` and to a language without atoms. `DirectRoute.lean` and the paper were developed with the assistance of the AI system Claude. The main branch credits OpenAI Codex for assistance with its Lean files.

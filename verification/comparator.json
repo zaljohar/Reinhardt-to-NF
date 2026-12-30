@@ -1,0 +1,20 @@
+{
+  "challenge_module": "Challenge",
+  "solution_module": "Solution",
+  "theorem_names": [
+    "Frozen.transfer",
+    "Frozen.sequence",
+    "Frozen.levels",
+    "Frozen.consistency",
+    "Frozen.expanded",
+    "Frozen.finiteTransfer",
+    "Frozen.plain",
+    "Frozen.scoped"
+  ],
+  "definition_names": [],
+  "permitted_axioms": [
+    "propext",
+    "Quot.sound",
+    "Classical.choice"
+  ]
+}
