@@ -1,2 +1,0 @@
-Command lean --trust=0 Audits.lean
-PASS kernel-Audits (exit 0)

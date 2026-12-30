@@ -1,2 +1,0 @@
-Command nanoda_bin endpoints.json
-PASS endpoints-strict (exit 0)

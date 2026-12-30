@@ -4,8 +4,8 @@ import ScopedNF
 namespace Stress
 open FirstOrder Language
 
--- This direction would be impossible if the source silently assumed
--- the surjective map used on the later model with atoms.
+-- The source embedding is never onto, so the hypothesis does not silently
+-- assume an automorphism.
 open ZR in
 theorem not_onto {M : Type} [ZFR M] : ¬ Function.Surjective (j : M → M) := by
   intro onto
@@ -95,8 +95,8 @@ theorem crossed : Ground.Consistent Transfer.ZFR → Ground.Consistent Transfer.
   intro h
   obtain ⟨D⟩ := Ground.completeness h
   have src := (Plain.sentences (M := D)).mp D.is_model
-  obtain ⟨z,_⟩ := @Plain.backwards D Transfer.source (fun _ h => h) src
-  obtain ⟨M,r,nf⟩ := @ZR.nf_of_zfr D z
+  obtain ⟨z,_⟩ := @Plain.backwards D Transfer.source src
+  obtain ⟨M,r,nf⟩ := @ZR.nf_direct D z
   let s := Transfer.target r
   have ne := nf.1
   have model : M ⊨ Transfer.NF := (CrossNF.sentences r).mpr ((CrossNF.exactNF r).mp nf)

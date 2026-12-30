@@ -1,4 +1,0 @@
-Command lean --trust=0 Consistency.lean
-'Transfer.conNF_of_conZFR' depends on axioms: [propext, Classical.choice, Quot.sound]
-'Transfer.finite_contradiction_transfer' depends on axioms: [propext, Classical.choice, Quot.sound]
-PASS kernel-Consistency (exit 0)

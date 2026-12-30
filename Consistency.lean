@@ -1,5 +1,5 @@
 import Completeness
-import ZFRtoNF
+import DirectRoute
 
 /-! Theories in ordinary first-order syntax. Free slots are universally closed.
 Quantifiers bind slot 0, shifting the remaining slots down by one. -/
@@ -83,7 +83,6 @@ def trTerm (w v : ℕ → T) : ZR.Tm → T
 def tr (w v : ℕ → T) : ZR.Fm → P
   | .mem s t => E (trTerm w v s) (trTerm w v t)
   | .eq s t => Term.equal (trTerm w v s) (trTerm w v t)
-  | .at _ => ⊥
   | .neg f => (tr w v f).not
   | .and f g => tr w v f ⊓ tr w v g
   | .all f => A (tr (fun n => up (w n)) (push v) f)
@@ -92,7 +91,6 @@ section
 variable [S.Structure M]
 local instance source : ZR.LS M where
   E a b := Structure.RelMap (L := S) R.mem ![a,b]
-  At _ := False
   j a := Structure.funMap (L := S) F.j ![a]
 
 theorem realE (s t : T) (a : ℕ → M) :
@@ -114,7 +112,6 @@ theorem tr_ok (w v : ℕ → T) (a : ℕ → M) (f : ZR.Fm) :
     have e : val (ZR.cons x a) (fun n => up (w n)) = val a w :=
       funext fun i => Term.realize_relabel (t := w i) (g := Nat.succ) (v := ZR.cons x a)
     rw [e]
-  | «at» => rfl
   | _ => simp only [tr, ZR.Sat, realE, Formula.realize_equal, Formula.realize_not,
       Formula.realize_inf, trTerm_ok, *]
 
@@ -423,7 +420,7 @@ end
 
 theorem modelTransfer : ZFR.IsSatisfiable → NF.IsSatisfiable := by
   rintro ⟨D⟩
-  obtain ⟨M,r,h⟩ := @ZR.nf_of_zfr D (sourceModel (M := D))
+  obtain ⟨M,r,h⟩ := @ZR.nf_direct D (sourceModel (M := D))
   let := target r
   let := h.1
   let : M ⊨ NF := (target_iff r).mpr h

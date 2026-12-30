@@ -4,56 +4,60 @@ import Mathlib.Logic.Function.Basic
 import Mathlib.Tactic.Tauto
 import Mathlib.Logic.Function.Iterate
 import Mathlib.Data.Quot
+import Mathlib.Data.Finset.Lattice.Fold
+import Mathlib.Data.List.Basic
+import Mathlib.Logic.Equiv.Defs
+import Mathlib.Order.Monotone.Basic
+import Mathlib.Order.WellFounded
 import Mathlib.SetTheory.ZFC.Basic
 set_option linter.all false
 set_option warn.classDefReducibility false
 /-!
-# From a Reinhardt embedding to NF, without forcing
+# From a Reinhardt embedding to NF: the direct route
 
-`ZR.nf_of_zfr`      : every model of ZFR yields a model of NF.
-`ZR.zfa_with_shift` : every model of ZFR yields a model of ZF with atoms, an automorphism J of it,
-                      and a set X with a bijection, inside the model, from J(X) onto the power set of X.
+`ZR.nf_direct` : every model of ZFR yields a model of NF.
 
 ZFR is ZF (no Choice) with a nontrivial elementary embedding j : V → V, where j may be used in
 Separation and Replacement.  Its models are first-order structures (`ZR.ZFR`).  All sets are built
-inside such a model, so Choice is not available there.  The predicate `At` is only needed for the
-model with atoms; a model of ZFR in the usual sense is one where `At` is always false.
+inside such a model, so Choice is not available there.
+
+The proof builds the levels D(s), D(s⁻), D(s⁻⁻), ... as sets inside the model and takes their direct
+limit along j.  There are no atoms, no permutation model and no forcing.
 -/
 /-! Part 1. First-order formulas, definability, and the axioms. -/
 namespace ZR
 universe u
-/-- a structure with membership, a predicate for atoms, and one unary function -/
+/-- a structure with membership and one unary function -/
 class LS (U : Type u) where
   E : U → U → Prop
-  At : U → Prop
   j : U → U
 infix:50 " ε " => LS.E
-export LS (At j)
+export LS (j)
 /-- terms: variables, parameters, and j(t) -/
 inductive Tm | v (n : ℕ) | p (n : ℕ) | a (t : Tm)
-inductive Fm | mem (s t : Tm) | eq (s t : Tm) | at (t : Tm) | neg (f : Fm) | and (f g : Fm) | all (f : Fm)
+inductive Fm | mem (s t : Tm) | eq (s t : Tm) | neg (f : Fm) | and (f g : Fm) | all (f : Fm)
 def Tm.pure : Tm → Prop | .v _ => True | _ => False
 /-- no j and no parameters -/
 def Fm.pure : Fm → Prop
-  | .mem s t => s.pure ∧ t.pure | .eq s t => s.pure ∧ t.pure | .at t => t.pure
+  | .mem s t => s.pure ∧ t.pure | .eq s t => s.pure ∧ t.pure
   | .neg f => f.pure | .and f g => f.pure ∧ g.pure | .all f => f.pure
 def cons {U : Type u} (x : U) (v : ℕ → U) : ℕ → U | 0 => x | n+1 => v n
 section
 variable {U : Type u} [LS U]
 def Tm.ev (w v : ℕ → U) : Tm → U | .v n => v n | .p n => w n | .a t => j (t.ev w v)
 def Sat (w : ℕ → U) : Fm → (ℕ → U) → Prop
-  | .mem s t, v => s.ev w v ε t.ev w v | .eq s t, v => s.ev w v = t.ev w v | .at t, v => At (t.ev w v)
+  | .mem s t, v => s.ev w v ε t.ev w v | .eq s t, v => s.ev w v = t.ev w v
   | .neg f, v => ¬ Sat w f v | .and f g, v => Sat w f v ∧ Sat w g v | .all f, v => ∀ x, Sat w f (cons x v)
 end
 def Tm.ren (f g : ℕ → ℕ) : Tm → Tm | .v n => .v (f n) | .p n => .p (g n) | .a t => .a (t.ren f g)
 def lift (f : ℕ → ℕ) : ℕ → ℕ | 0 => 0 | n+1 => f n + 1
 def Fm.ren : (ℕ → ℕ) → (ℕ → ℕ) → Fm → Fm
-  | f, g, .mem s t => .mem (s.ren f g) (t.ren f g) | f, g, .eq s t => .eq (s.ren f g) (t.ren f g) | f, g, .at t => .at (t.ren f g)
+  | f, g, .mem s t => .mem (s.ren f g) (t.ren f g) | f, g, .eq s t => .eq (s.ren f g) (t.ren f g)
   | f, g, .neg a => .neg (a.ren f g) | f, g, .and a b => .and (a.ren f g) (b.ren f g) | f, g, .all a => .all (a.ren (lift f) g)
 theorem Tm.ren_pure (f g) : ∀ t : Tm, t.pure → (t.ren f g).pure | .v _, _ => trivial
 theorem Fm.ren_pure : ∀ (a : Fm) (f g), a.pure → (a.ren f g).pure
   | .mem s t, f, g, h => ⟨s.ren_pure f g h.1, t.ren_pure f g h.2⟩ | .eq s t, f, g, h => ⟨s.ren_pure f g h.1, t.ren_pure f g h.2⟩
-  | .at t, f, g, h => t.ren_pure f g h | .neg a, f, g, h => Fm.ren_pure a f g h
+  | .neg a, f, g, h => Fm.ren_pure a f g h
   | .and a b, f, g, h => ⟨a.ren_pure f g h.1, b.ren_pure f g h.2⟩ | .all a, f, g, h => Fm.ren_pure a _ g h
 section
 variable {U : Type u} [LS U]
@@ -62,7 +66,6 @@ theorem Tm.ev_ren (f g) (w v : ℕ → U) : ∀ t : Tm, (t.ren f g).ev w v = t.e
 theorem sat_ren (g) (w : ℕ → U) : ∀ (a : Fm) (f) (v : ℕ → U), Sat w (a.ren f g) v ↔ Sat (fun n => w (g n)) a (fun n => v (f n))
   | .mem s t, f, v => by simp only [Fm.ren, Sat, Tm.ev_ren]
   | .eq s t, f, v => by simp only [Fm.ren, Sat, Tm.ev_ren]
-  | .at t, f, v => by simp only [Fm.ren, Sat, Tm.ev_ren]
   | .neg a, f, v => not_congr (sat_ren g w a f v)
   | .and a b, f, v => and_congr (sat_ren g w a f v) (sat_ren g w b f v)
   | .all a, f, v => forall_congr' fun x => by
@@ -73,7 +76,6 @@ theorem Tm.ev_pure (w w' v : ℕ → U) : ∀ t : Tm, t.pure → t.ev w v = t.ev
 theorem sat_pure (w w' : ℕ → U) : ∀ (a : Fm), a.pure → ∀ v, Sat w a v ↔ Sat w' a v
   | .mem s t, h, v => by simp only [Sat]; rw [s.ev_pure w w' v h.1, t.ev_pure w w' v h.2]
   | .eq s t, h, v => by simp only [Sat]; rw [s.ev_pure w w' v h.1, t.ev_pure w w' v h.2]
-  | .at t, h, v => by simp only [Sat]; rw [t.ev_pure w w' v h]
   | .neg a, h, v => not_congr (sat_pure w w' a h v)
   | .and a b, h, v => and_congr (sat_pure w w' a h.1 v) (sat_pure w w' b h.2 v)
   | .all a, h, v => forall_congr' fun x => sat_pure w w' a h _
@@ -115,8 +117,6 @@ theorem rawmem (i k : ℕ) : Df b fun v : ℕ → U => v i ε v k :=
   ⟨.mem (.v i) (.v k), fun _ => Classical.arbitrary U, fun _ => ⟨trivial, trivial⟩, fun _ => Iff.rfl⟩
 theorem raweq (i k : ℕ) : Df b fun v : ℕ → U => v i = v k :=
   ⟨.eq (.v i) (.v k), fun _ => Classical.arbitrary U, fun _ => ⟨trivial, trivial⟩, fun _ => Iff.rfl⟩
-theorem rawat (i : ℕ) : Df b fun v : ℕ → U => At (v i) :=
-  ⟨.at (.v i), fun _ => Classical.arbitrary U, fun _ => trivial, fun _ => Iff.rfl⟩
 /-- a definable binary relation applied to definable terms -/
 theorem Df.two {R : U → U → Prop} (hR : Df b fun v => R (v 1) (v 0)) (hs : Dt b s) (ht : Dt b t) : Df b fun v => R (s v) (t v) :=
   (Df.ex (P := fun x v => x = s v ∧ ∃ y, y = t v ∧ R x y)
@@ -124,7 +124,6 @@ theorem Df.two {R : U → U → Prop} (hR : Df b fun v => R (v 1) (v 0)) (hs : D
     fun v => by simp
 theorem Df.mem (hs : Dt b s) (ht : Dt b t) : Df b fun v => s v ε t v := Df.two (rawmem 1 0) hs ht
 theorem Df.eq (hs : Dt b s) (ht : Dt b t) : Df b fun v => s v = t v := Df.two (raweq 1 0) hs ht
-theorem Df.at (hs : Dt b s) : Df b fun v => At (s v) := Df.two (R := fun x _ => At x) (rawat 1) hs hs
 theorem Dt.ap (ht : Dt true t) : Dt true fun v => j (t v) := by
   have h1 : Df true fun v : ℕ → U => v 1 = j (v 0) := ⟨.eq (.v 1) (.a (.v 0)), fun _ => Classical.arbitrary U, fun e => (nomatch e), fun _ => Iff.rfl⟩
   exact Df.two (s := fun v => v 0) (t := fun v => t fun n => v (n+1)) (R := fun x y => x = j y) h1 (Dt.var 0) (Df.ren ht fun n => if n = 0 then 0 else n+1)
@@ -142,7 +141,6 @@ theorem Df.sub (h : Df b Q) (t : ℕ → (ℕ → U) → U) (ht : ∀ n, Dt b (t
   induction a generalizing t with
   | mem s s' => exact Df.mem (tm s (fun e => (p e).1) t ht) (tm s' (fun e => (p e).2) t ht)
   | eq s s' => exact Df.eq (tm s (fun e => (p e).1) t ht) (tm s' (fun e => (p e).2) t ht)
-  | «at» s => exact Df.at (tm s p t ht)
   | neg a ih => exact (ih t ht p).neg
   | and a a' ih ih' => exact (ih t ht (fun e => (p e).1)).and (ih' t ht (fun e => (p e).2))
   | all a ih =>
@@ -181,7 +179,6 @@ macro_rules | `(tactic| dstep) => `(tactic| with_reducible apply Dt.ap)
 macro_rules | `(tactic| dstep) => `(tactic| with_reducible exact Dt.var _)
 macro_rules | `(tactic| dstep) => `(tactic| with_reducible apply Df.eq)
 macro_rules | `(tactic| dstep) => `(tactic| with_reducible apply Df.mem)
-macro_rules | `(tactic| dstep) => `(tactic| with_reducible apply Df.at)
 macro_rules | `(tactic| dstep) => `(tactic| with_reducible apply Df.all)
 macro_rules | `(tactic| dstep) => `(tactic| with_reducible apply Df.ex)
 macro_rules | `(tactic| dstep) => `(tactic| with_reducible apply Df.imp)
@@ -209,225 +206,7 @@ class ZFR (U : Type u) extends ZF U where
   nontriv : ∃ x : U, j x ≠ x
 end ZR
 
-/-! Part 8a. ZF with atoms; the direct limit along an elementary embedding. -/
-namespace ZR
-universe u
-/-- ZF with atoms.  Separation and Replacement only for formulas without the function symbol. -/
-structure ZFA (N : Type u) [LS N] : Prop where
-  atom : ∀ a x : N, At a → ¬ x ε a
-  ext : ∀ a b : N, ¬ At a → ¬ At b → (∀ x, x ε a ↔ x ε b) → a = b
-  found : ∀ a x : N, x ε a → ∃ y, y ε a ∧ ∀ z, z ε y → ¬ z ε a
-  pair : ∀ a b : N, ∃ c, ¬ At c ∧ ∀ x, x ε c ↔ x = a ∨ x = b
-  union : ∀ a : N, ∃ c, ¬ At c ∧ ∀ x, x ε c ↔ ∃ y, y ε a ∧ x ε y
-  power : ∀ a : N, ∃ c, ¬ At c ∧ ∀ x, x ε c ↔ ¬ At x ∧ ∀ y, y ε x → y ε a
-  inf : ∃ a : N, (∃ e, e ε a ∧ ¬ At e ∧ ∀ x, ¬ x ε e) ∧ ∀ x, x ε a → ∃ y, y ε a ∧ ¬ At y ∧ ∀ z, z ε y ↔ z ε x ∨ z = x
-  sep : ∀ f : Fm, f.pure → ∀ (w v : ℕ → N) (a : N), ∃ c, ¬ At c ∧ ∀ x, x ε c ↔ x ε a ∧ Sat w f (cons x v)
-  repl : ∀ f : Fm, f.pure → ∀ (w v : ℕ → N) (a : N), (∀ x, x ε a → ∃! y, Sat w f (cons y (cons x v))) →
-    ∃ c, ∀ x, x ε a → ∃ y, y ε c ∧ Sat w f (cons y (cons x v))
-/-- J preserves and reflects every formula without the function symbol -/
-def Elt {N : Type u} [LS N] (J : N → N) : Prop := ∀ f : Fm, f.pure → ∀ w v : ℕ → N, Sat w f v ↔ Sat w f (fun n => J (v n))
-/-- only finitely many variables matter -/
-theorem fin_dep {N : Type u} [LS N] : ∀ f : Fm, f.pure → ∃ K, ∀ (w w' v v' : ℕ → N), (∀ n < K, v n = v' n) → (Sat w f v ↔ Sat w' f v')
-  | .mem (.v i) (.v k), _ => ⟨i+k+1, fun w w' v v' h => by simp only [Sat, Tm.ev]; rw [h i (by omega), h k (by omega)]⟩
-  | .eq (.v i) (.v k), _ => ⟨i+k+1, fun w w' v v' h => by simp only [Sat, Tm.ev]; rw [h i (by omega), h k (by omega)]⟩
-  | .at (.v i), _ => ⟨i+1, fun w w' v v' h => by simp only [Sat, Tm.ev]; rw [h i (by omega)]⟩
-  | .neg f, p => let ⟨K, h⟩ := fin_dep f p; ⟨K, fun w w' v v' e => not_congr (h w w' v v' e)⟩
-  | .and f g, p => let ⟨K, h⟩ := fin_dep f p.1; let ⟨K', h'⟩ := fin_dep g p.2
-      ⟨K+K', fun w w' v v' e => and_congr (h w w' v v' fun n q => e n (by omega)) (h' w w' v v' fun n q => e n (by omega))⟩
-  | .all f, p => let ⟨K, h⟩ := fin_dep f p
-      ⟨K, fun w w' v v' e => forall_congr' fun x => h w w' _ _ fun n q => by cases n with | zero => rfl | succ n => exact e n (by omega)⟩
-section
-variable {N : Type u} [LS N] {J : N → N} (hJ : Elt J)
-include hJ
-theorem Elt.it (r : ℕ) : Elt (J^[r]) := by
-  induction r with
-  | zero => exact fun _ _ _ _ => Iff.rfl
-  | succ r ih => intro f p w v; rw [ih f p, hJ f p]; simp only [Function.iterate_succ_apply']
-theorem Elt.raw (r : ℕ) (x y : N) : (J^[r] x ε J^[r] y ↔ x ε y) ∧ (J^[r] x = J^[r] y ↔ x = y) ∧ (At (J^[r] x) ↔ At x) :=
-  ⟨(hJ.it r (.mem (.v 0) (.v 1)) ⟨trivial, trivial⟩ (fun _ => x) (cons x fun _ => y)).symm,
-   (hJ.it r (.eq (.v 0) (.v 1)) ⟨trivial, trivial⟩ (fun _ => x) (cons x fun _ => y)).symm,
-   (hJ.it r (.at (.v 0)) trivial (fun _ => x) (fun _ => x)).symm⟩
-end
-/-- pairs (n, x), read as J⁻ⁿ(x) -/
-def limS {N : Type u} [LS N] {J : N → N} (hJ : Elt J) : Setoid (ℕ × N) where
-  r p q := J^[q.1] p.2 = J^[p.1] q.2
-  iseqv := ⟨fun _ => rfl, fun h => h.symm, fun {p q r} h k => by
-    refine (hJ.raw q.1 _ _).2.1.mp ?_
-    show J^[q.1] (J^[r.1] p.2) = J^[q.1] (J^[p.1] r.2)
-    rw [← Function.iterate_add_apply, Nat.add_comm, Function.iterate_add_apply, h, ← Function.iterate_add_apply, Nat.add_comm, Function.iterate_add_apply, k,
-      ← Function.iterate_add_apply, Nat.add_comm, Function.iterate_add_apply]⟩
-def Lim {N : Type u} [LS N] {J : N → N} (hJ : Elt J) : Type u := Quotient (limS hJ)
-section
-variable {N : Type u} [LS N] {J : N → N} (hJ : Elt J)
-def Lim.mk (n : ℕ) (x : N) : Lim hJ := Quotient.mk (limS hJ) (n, x)
-theorem Lim.eq {n m x y} : Lim.mk hJ n x = Lim.mk hJ m y ↔ J^[m] x = J^[n] y := ⟨fun h => Quotient.exact (s := limS hJ) h, fun h => Quotient.sound (s := limS hJ) h⟩
-theorem Lim.up (n r : ℕ) (x : N) : Lim.mk hJ (n+r) (J^[r] x) = Lim.mk hJ n x := (Lim.eq hJ).mpr (by rw [← Function.iterate_add_apply])
-instance : LS (Lim hJ) where
-  E a b := ∃ n x y, a = Lim.mk hJ n x ∧ b = Lim.mk hJ n y ∧ x ε y
-  At a := ∃ n x, a = Lim.mk hJ n x ∧ At x
-  j a := Quotient.map' (s₁ := limS hJ) (s₂ := limS hJ) (fun p => (p.1, J p.2)) (fun p q (h : J^[q.1] p.2 = J^[p.1] q.2) => by
-    show J^[q.1] (J p.2) = J^[p.1] (J q.2)
-    have e : ∀ r (x : N), J^[r] (J x) = J (J^[r] x) := fun r x => (Function.iterate_succ_apply J r x).symm.trans (Function.iterate_succ_apply' J r x)
-    rw [e, e, h]) a
-theorem Lim.j_mk (n x) : j (Lim.mk hJ n x) = Lim.mk hJ n (J x) := rfl
-theorem Lim.same {n} (x y : N) : Lim.mk hJ n x = Lim.mk hJ n y ↔ x = y := (Lim.eq hJ).trans (hJ.raw n x y).2.1
-theorem Lim.mem {n} (x y : N) : Lim.mk hJ n x ε Lim.mk hJ n y ↔ x ε y := by
-  refine ⟨?_, fun h => ⟨n, x, y, rfl, rfl, h⟩⟩
-  rintro ⟨m, x', y', a, b, h⟩
-  rw [Lim.eq] at a b
-  rw [← (hJ.raw m x y).1, a, b, (hJ.raw n x' y').1]; exact h
-theorem Lim.atm {n} (x : N) : At (Lim.mk hJ n x) ↔ At x := by
-  refine ⟨?_, fun h => ⟨n, x, rfl, h⟩⟩
-  rintro ⟨m, x', a, h⟩
-  rw [Lim.eq] at a
-  rw [← (hJ.raw m x x).2.2, a, (hJ.raw n x' x').2.2]; exact h
-theorem Lim.rep (a : Lim hJ) : ∃ n x, a = Lim.mk hJ n x := by obtain ⟨⟨n, x⟩, h⟩ := Quotient.exists_rep a; exact ⟨n, x, h.symm⟩
-/-- the stage-n copy of N is an elementary substructure of the limit -/
-theorem Lim.sat : ∀ f : Fm, f.pure → ∀ (w : ℕ → Lim hJ) (w' : ℕ → N) (n : ℕ) (v : ℕ → N), Sat w f (fun k => Lim.mk hJ n (v k)) ↔ Sat w' f v
-  | .mem (.v i) (.v k), _, _, _, _, _ => Lim.mem hJ _ _
-  | .eq (.v i) (.v k), _, _, _, _, _ => Lim.same hJ _ _
-  | .at (.v i), _, _, _, _, _ => Lim.atm hJ _
-  | .neg f, p, w, w', n, v => not_congr (Lim.sat f p w w' n v)
-  | .and f g, p, w, w', n, v => and_congr (Lim.sat f p.1 w w' n v) (Lim.sat g p.2 w w' n v)
-  | .all f, p, w, w', n, v => by
-      have e : ∀ n (v : ℕ → N) x, cons (Lim.mk hJ n x) (fun k => Lim.mk hJ n (v k)) = fun k => Lim.mk hJ n (cons x v k) := by
-        intro n v x; funext k; cases k <;> rfl
-      constructor
-      · intro h x; have := h (Lim.mk hJ n x); rw [e] at this; exact (Lim.sat f p w w' n _).mp this
-      · intro h a
-        obtain ⟨m, x, rfl⟩ := Lim.rep hJ a
-        have h2 := (hJ.it m (.all f) p w' v).mp h
-        have q : (fun k => Lim.mk hJ n (v k)) = fun k => Lim.mk hJ (n+m) (J^[m] (v k)) := funext fun k => (Lim.up hJ n m _).symm
-        rw [q, ← Lim.up hJ m n x, Nat.add_comm m n, e]
-        exact (Lim.sat f p w w' (n+m) _).mpr (h2 _)
-/-- a formula valid in N is valid in the limit -/
-theorem Lim.valid (f : Fm) (p : f.pure) (w' : ℕ → N) (h : ∀ v : ℕ → N, Sat w' f v) (w v : ℕ → Lim hJ) : Sat w f v := by
-  obtain ⟨K, hK⟩ := fin_dep (N := Lim hJ) f p
-  have : ∀ K, ∃ n, ∃ v' : ℕ → N, ∀ k < K, v k = Lim.mk hJ n (v' k) := by
-    intro K; induction K with
-    | zero => exact ⟨0, fun _ => w' 0, by simp⟩
-    | succ K ih =>
-      obtain ⟨n, v', e⟩ := ih; obtain ⟨m, x, hx⟩ := Lim.rep hJ (v K)
-      refine ⟨n+m, fun k => if k = K then J^[n] x else J^[m] (v' k), fun k hk => ?_⟩
-      show v k = Lim.mk hJ (n+m) (if k = K then J^[n] x else J^[m] (v' k))
-      by_cases q : k = K
-      · subst q; rw [if_pos rfl, hx, Nat.add_comm, Lim.up]
-      · rw [if_neg q, e k (by omega), Lim.up]
-  obtain ⟨n, v', e⟩ := this K
-  rw [hK w w v _ e, Lim.sat hJ f p w w' n]; exact h v'
-theorem Lim.elt : Elt (j : Lim hJ → Lim hJ) := by
-  intro f p w v
-  obtain ⟨K, hK⟩ := fin_dep (N := Lim hJ) f p
-  have : ∀ K, ∃ n, ∃ v' : ℕ → N, ∀ k < K, v k = Lim.mk hJ n (v' k) := by
-    intro K; induction K with
-    | zero => obtain ⟨n, x, _⟩ := Lim.rep hJ (v 0); exact ⟨0, fun _ => x, by simp⟩
-    | succ K ih =>
-      obtain ⟨n, v', e⟩ := ih; obtain ⟨m, x, hx⟩ := Lim.rep hJ (v K)
-      refine ⟨n+m, fun k => if k = K then J^[n] x else J^[m] (v' k), fun k hk => ?_⟩
-      show v k = Lim.mk hJ (n+m) (if k = K then J^[n] x else J^[m] (v' k))
-      by_cases q : k = K
-      · subst q; rw [if_pos rfl, hx, Nat.add_comm, Lim.up]
-      · rw [if_neg q, e k (by omega), Lim.up]
-  obtain ⟨n, v', e⟩ := this K
-  rw [hK w w v _ e, hK w w (fun n => j (v n)) (fun k => Lim.mk hJ n (J (v' k))) fun k hk => by rw [e k hk]; rfl,
-    Lim.sat hJ f p w v' n, Lim.sat hJ f p w v' n]
-  exact hJ f p v' v'
-theorem Lim.bij : Function.Bijective (j : Lim hJ → Lim hJ) := by
-  constructor
-  · intro a b h
-    exact (Lim.elt hJ (.eq (.v 0) (.v 1)) ⟨trivial, trivial⟩ (fun _ => a) (cons a fun _ => b)).mpr h
-  · intro a; obtain ⟨n, x, rfl⟩ := Lim.rep hJ a
-    exact ⟨Lim.mk hJ (n+1) x, Lim.up hJ n 1 x⟩
-end
-
-/-! ### The axioms as formulas, and their transfer to the limit -/
-namespace Fm
-def or (f g : Fm) : Fm := .neg (.and (.neg f) (.neg g))
-def imp (f g : Fm) : Fm := .neg (.and f (.neg g))
-def iff (f g : Fm) : Fm := .and (imp f g) (imp g f)
-def ex (f : Fm) : Fm := .neg (.all (.neg f))
-abbrev m (i k : ℕ) : Fm := .mem (.v i) (.v k)
-abbrev e (i k : ℕ) : Fm := .eq (.v i) (.v k)
-abbrev at' (i : ℕ) : Fm := .at (.v i)
-end Fm
-section
-variable {N : Type u} [LS N] (w v : ℕ → N) (f g : Fm)
-@[simp] theorem sat_or : Sat w (f.or g) v ↔ Sat w f v ∨ Sat w g v := by simp only [Fm.or, Sat]; tauto
-@[simp] theorem sat_imp : Sat w (f.imp g) v ↔ (Sat w f v → Sat w g v) := by simp only [Fm.imp, Sat]; tauto
-@[simp] theorem sat_iff : Sat w (f.iff g) v ↔ (Sat w f v ↔ Sat w g v) := by simp only [Fm.iff, Sat, sat_imp]; tauto
-@[simp] theorem sat_ex : Sat w f.ex v ↔ ∃ x, Sat w f (cons x v) := by simp [Fm.ex, Sat]
-@[simp] theorem sat_m (i k) : Sat w (.m i k) v ↔ v i ε v k := Iff.rfl
-@[simp] theorem sat_e (i k) : Sat w (.e i k) v ↔ v i = v k := Iff.rfl
-@[simp] theorem sat_at (i) : Sat w (.at' i) v ↔ At (v i) := Iff.rfl
-@[simp] theorem sat_all : Sat w f.all v ↔ ∀ x, Sat w f (cons x v) := Iff.rfl
-@[simp] theorem sat_and : Sat w (f.and g) v ↔ Sat w f v ∧ Sat w g v := Iff.rfl
-@[simp] theorem sat_neg : Sat w f.neg v ↔ ¬ Sat w f v := Iff.rfl
-@[simp] theorem cons_0 (x : N) : cons x v 0 = x := rfl
-@[simp] theorem cons_s (x : N) (n : ℕ) : cons x v (n+1) = v n := rfl
-@[simp] theorem cons_1 (x : N) : cons x v 1 = v 0 := rfl
-@[simp] theorem cons_2 (x : N) : cons x v 2 = v 1 := rfl
-@[simp] theorem cons_3 (x : N) : cons x v 3 = v 2 := rfl
-end
-end ZR
-
-namespace ZR
-universe u
-/-- the direct limit of a model of ZFA is a model of ZFA -/
-theorem Lim.zfa {N : Type u} [LS N] {J : N → N} (hJ : Elt J) (w' : ℕ → N) (h : ZFA N) : ZFA (Lim hJ) := by
-  have T := fun f p k => Lim.valid hJ f p w' k
-  have w : ℕ → Lim hJ := fun _ => Lim.mk hJ 0 (w' 0)
-  constructor
-  · intro a x
-    simpa using T (.imp (.at' 0) (.neg (.m 1 0))) (by simp [Fm.imp, Fm.pure, Tm.pure]) (by simpa using fun (v : ℕ → N) => h.atom (v 0) (v 1)) w (cons a fun _ => x)
-  · intro a b
-    simpa using T (.imp (.neg (.at' 0)) (.imp (.neg (.at' 1)) (.imp (.all (.iff (.m 0 1) (.m 0 2))) (.e 0 1)))) (by simp [Fm.imp, Fm.iff, Fm.pure, Tm.pure])
-      (by simpa using fun (v : ℕ → N) => h.ext (v 0) (v 1)) w (cons a fun _ => b)
-  · intro a x
-    simpa using T (.imp (.m 1 0) (.ex (.and (.m 0 1) (.all (.imp (.m 0 1) (.neg (.m 0 2))))))) (by simp [Fm.imp, Fm.ex, Fm.pure, Tm.pure])
-      (by simpa using fun (v : ℕ → N) => h.found (v 0) (v 1)) w (cons a fun _ => x)
-  · intro a b
-    simpa using T (.ex (.and (.neg (.at' 0)) (.all (.iff (.m 0 1) (.or (.e 0 2) (.e 0 3)))))) (by simp [Fm.or, Fm.imp, Fm.iff, Fm.ex, Fm.pure, Tm.pure])
-      (by simpa using fun (v : ℕ → N) => h.pair (v 0) (v 1)) w (cons a fun _ => b)
-  · intro a
-    simpa using T (.ex (.and (.neg (.at' 0)) (.all (.iff (.m 0 1) (.ex (.and (.m 0 3) (.m 1 0))))))) (by simp [Fm.or, Fm.imp, Fm.iff, Fm.ex, Fm.pure, Tm.pure])
-      (by simpa using fun (v : ℕ → N) => h.union (v 0)) w (fun _ => a)
-  · intro a
-    simpa using T (.ex (.and (.neg (.at' 0)) (.all (.iff (.m 0 1) (.and (.neg (.at' 0)) (.all (.imp (.m 0 1) (.m 0 3)))))))) (by simp [Fm.or, Fm.imp, Fm.iff, Fm.ex, Fm.pure, Tm.pure])
-      (by simpa using fun (v : ℕ → N) => h.power (v 0)) w (fun _ => a)
-  · simpa using T (.ex (.and (.ex (.and (.m 0 1) (.and (.neg (.at' 0)) (.all (.neg (.m 0 1)))))) (.all (.imp (.m 0 1) (.ex (.and (.m 0 2) (.and (.neg (.at' 0)) (.all (.iff (.m 0 1) (.or (.m 0 2) (.e 0 2)))))))))))
-      (by simp [Fm.or, Fm.imp, Fm.iff, Fm.ex, Fm.pure, Tm.pure]) (by simpa using fun (_ : ℕ → N) => h.inf) w w
-  · intro f p w v a
-    let r : ℕ → ℕ := fun | 0 => 0 | n+1 => n+3
-    have q : ∀ {K : Type u} [LS K] (w v : ℕ → K) (a c x : K), Sat w (f.ren r id) (cons x (cons c (cons a v))) ↔ Sat w f (cons x v) := fun w v a c x => by
-      rw [sat_ren]
-      have : (fun n => cons x (cons c (cons a v)) (r n)) = cons x v := by funext n; cases n <;> rfl
-      rw [this]; rfl
-    have := T (.all (.ex (.and (.neg (.at' 0)) (.all (.iff (.m 0 1) (.and (.m 0 2) (f.ren r id))))))) (by simp [Fm.iff, Fm.imp, Fm.ex, Fm.pure, Tm.pure, f.ren_pure _ _ p])
-      (by simpa [q] using fun (v : ℕ → N) (a : N) => h.sep f p w' v a) w v a
-    simpa [q] using this
-  · intro f p w v a
-    let r1 : ℕ → ℕ := fun | 0 => 0 | 1 => 1 | n+2 => n+3
-    let r2 : ℕ → ℕ := fun | 0 => 0 | 1 => 2 | n+2 => n+4
-    let r3 : ℕ → ℕ := fun | 0 => 0 | 1 => 1 | n+2 => n+4
-    have q1 : ∀ {K : Type u} [LS K] (w v : ℕ → K) (a x y : K), Sat w (f.ren r1 id) (cons y (cons x (cons a v))) ↔ Sat w f (cons y (cons x v)) := fun w v a x y => by
-      rw [sat_ren]
-      have : (fun n => cons y (cons x (cons a v)) (r1 n)) = cons y (cons x v) := by funext n; match n with | 0 => rfl | 1 => rfl | n+2 => rfl
-      rw [this]; rfl
-    have q2 : ∀ {K : Type u} [LS K] (w v : ℕ → K) (a x y z : K), Sat w (f.ren r2 id) (cons z (cons y (cons x (cons a v)))) ↔ Sat w f (cons z (cons x v)) := fun w v a x y z => by
-      rw [sat_ren]
-      have : (fun n => cons z (cons y (cons x (cons a v))) (r2 n)) = cons z (cons x v) := by funext n; match n with | 0 => rfl | 1 => rfl | n+2 => rfl
-      rw [this]; rfl
-    have q3 : ∀ {K : Type u} [LS K] (w v : ℕ → K) (a c x y : K), Sat w (f.ren r3 id) (cons y (cons x (cons c (cons a v)))) ↔ Sat w f (cons y (cons x v)) := fun w v a c x y => by
-      rw [sat_ren]
-      have : (fun n => cons y (cons x (cons c (cons a v))) (r3 n)) = cons y (cons x v) := by funext n; match n with | 0 => rfl | 1 => rfl | n+2 => rfl
-      rw [this]; rfl
-    have := T (.all (.imp (.all (.imp (.m 0 1) (.ex (.and (f.ren r1 id) (.all (.imp (f.ren r2 id) (.e 0 1))))))) (.ex (.all (.imp (.m 0 2) (.ex (.and (.m 0 2) (f.ren r3 id)))))))
-      ) (by simp [Fm.iff, Fm.imp, Fm.ex, Fm.pure, Tm.pure, f.ren_pure _ _ p])
-      (by simpa [q1, q2, q3, ExistsUnique] using fun (v : ℕ → N) (a : N) => h.repl f p w' v a) w v a
-    simpa [q1, q2, q3, ExistsUnique] using this
-end ZR
-
-/-! Part 9. A power-set shift in ZF with atoms, and Boffa's model of NF. -/
+/-! Part 2. Stratified formulas and the axioms of NF. -/
 namespace NFdef
 universe u
 /-- formulas of the language with one binary relation; variables are numbered -/
@@ -451,160 +230,215 @@ def NF {M : Type u} (E : M → M → Prop) : Prop :=
   Nonempty M ∧ (∀ y z, (∀ x, E x y ↔ E x z) → y = z) ∧
   ∀ (a : Fm) (ty : ℕ → ℕ), Strat ty a → ∀ (v : ℕ → M) (i : ℕ), ∃ y, ∀ x, E x y ↔ Sat E a (Function.update v i x)
 end NFdef
-namespace ZR
-universe u
-section
-variable {N : Type u} [LS N]
-def IsPr (c a b : N) : Prop := ¬ At c ∧ ∀ x, x ε c ↔ x = a ∨ x = b
-/-- p is the Kuratowski pair (a, b) -/
-def IsOp (p a b : N) : Prop := ¬ At p ∧ ∀ x, x ε p ↔ IsPr x a a ∨ IsPr x a b
-def Sub (b X : N) : Prop := ¬ At b ∧ ∀ y, y ε b → y ε X
-/-- F is a bijection from the members of Y to the subsets of X -/
-def Shift (X Y F : N) : Prop := ¬ At X ∧ (∀ p, p ε F → ∃ a b, a ε Y ∧ Sub b X ∧ IsOp p a b) ∧
-  (∀ a, a ε Y → ∃ b, Sub b X ∧ ∃ p, p ε F ∧ IsOp p a b) ∧ (∀ b, Sub b X → ∃ a, a ε Y ∧ ∃ p, p ε F ∧ IsOp p a b) ∧
-  ∀ a a' b b', a ε Y → a' ε Y → Sub b X → Sub b' X → (∃ p, p ε F ∧ IsOp p a b) → (∃ p, p ε F ∧ IsOp p a' b') → (a = a' ↔ b = b')
-namespace Fm
-def isPr (c a b : ℕ) : Fm := .and (.neg (.at' c)) (.all (.iff (.m 0 (c+1)) (.or (.e 0 (a+1)) (.e 0 (b+1)))))
-def isOp (p a b : ℕ) : Fm := .and (.neg (.at' p)) (.all (.iff (.m 0 (p+1)) (.or (isPr 0 (a+1) (a+1)) (isPr 0 (a+1) (b+1)))))
-def isSub (b X : ℕ) : Fm := .and (.neg (.at' b)) (.all (.imp (.m 0 (b+1)) (.m 0 (X+1))))
-def rel (F a b : ℕ) : Fm := .ex (.and (.m 0 (F+1)) (isOp 0 (a+1) (b+1)))
-/-- X = v 0, Y = v 1, F = v 2 -/
-def shift : Fm := .and (.neg (.at' 0)) (.and (.all (.imp (.m 0 3) (.ex (.ex (.and (.m 1 4) (.and (isSub 0 3) (isOp 2 1 0)))))))
-  (.and (.all (.imp (.m 0 2) (.ex (.and (isSub 0 2) (rel 4 1 0))))) (.and (.all (.imp (isSub 0 1) (.ex (.and (.m 0 3) (rel 4 0 1)))))
-  (.all (.all (.all (.all (.imp (.m 3 5) (.imp (.m 2 5) (.imp (isSub 1 4) (.imp (isSub 0 4) (.imp (rel 6 3 1) (.imp (rel 6 2 0) (.iff (.e 3 2) (.e 1 0)))))))))))))))
-end Fm
-variable (w v : ℕ → N)
-@[simp] theorem sat_isPr (c a b) : Sat w (Fm.isPr c a b) v ↔ IsPr (v c) (v a) (v b) := by simp [Fm.isPr, IsPr]
-@[simp] theorem sat_isOp (p a b) : Sat w (Fm.isOp p a b) v ↔ IsOp (v p) (v a) (v b) := by simp [Fm.isOp, IsOp]
-@[simp] theorem sat_isSub (b X) : Sat w (Fm.isSub b X) v ↔ Sub (v b) (v X) := by simp [Fm.isSub, Sub]
-@[simp] theorem sat_rel (F a b) : Sat w (Fm.rel F a b) v ↔ ∃ p, p ε v F ∧ IsOp p (v a) (v b) := by simp [Fm.rel]
-theorem sat_shift : Sat w Fm.shift v ↔ Shift (v 0) (v 1) (v 2) := by
-  simp only [Fm.shift, Shift, sat_and, sat_neg, sat_all, sat_ex, sat_imp, sat_iff, sat_m, sat_e, sat_at, sat_isSub, sat_isOp, sat_rel]; exact Iff.rfl
-theorem shift_pure : Fm.shift.pure := by simp [Fm.shift, Fm.rel, Fm.isSub, Fm.isOp, Fm.isPr, Fm.or, Fm.imp, Fm.iff, Fm.ex, Fm.pure, Tm.pure]
-end
-/-- the shift passes to the limit -/
-theorem Lim.shift {N : Type u} [LS N] {J : N → N} (hJ : Elt J) {X F : N} (h : Shift X (J X) F) :
-    Shift (Lim.mk hJ 0 X) (j (Lim.mk hJ 0 X)) (Lim.mk hJ 0 F) := by
-  have := (Lim.sat hJ Fm.shift shift_pure (fun _ => Lim.mk hJ 0 X) (fun _ => X) 0 (cons X (cons (J X) fun _ => F))).mpr ((sat_shift _ _).mpr h)
-  exact (sat_shift _ _).mp this
-section Boffa
-variable {N : Type u} [LS N] (hN : ZFA N) (hE : Elt (j : N → N)) (hB : Function.Bijective (j : N → N)) {X F : N} (hS : Shift X (j X) F)
-local notation "J" => (j : N → N)
-def BE (X F : N) (x y : {x : N // x ε X}) : Prop := ∃ b, Sub b X ∧ (∃ p, p ε F ∧ IsOp p (j y.1) b) ∧ x.1 ε b
-/-- the translation of a stratified formula; u(3m) holds variable m, u(3n+1) = Jⁿ(F), u(3n+2) = Jⁿ(X) -/
-def TS (ty : ℕ → ℕ) : NFdef.Fm → (ℕ → N) → Prop
-  | .mem i k, u => ∃ b, Sub b (u (3 * ty i + 2)) ∧ (∃ p, p ε u (3 * ty i + 1) ∧ IsOp p (u (3*k)) b) ∧ u (3*i) ε b
-  | .eq i k, u => u (3*i) = u (3*k)
-  | .neg a, u => ¬ TS ty a u
-  | .and a b, u => TS ty a u ∧ TS ty b u
-  | .all i a, u => ∀ x, x ε u (3 * ty i + 2) → TS ty a (Function.update u (3*i) x)
-theorem TS_D [Nonempty N] (ty : ℕ → ℕ) : ∀ a, Df false fun u : ℕ → N => TS ty a u
-  | .mem i k => by unfold TS Sub IsOp IsPr; dfn
-  | .eq i k => by unfold TS; dfn
-  | .neg a => (TS_D ty a).neg
-  | .and a b => (TS_D ty a).and (TS_D ty b)
-  | .all i a => by
-    refine Df.all (P := fun x u => x ε u (3 * ty i + 2) → TS ty a (Function.update u (3*i) x)) (Df.imp (by dfn) ?_)
-    refine ((TS_D ty a).ren fun n => if n = 3*i then 0 else n+1).congr fun v => ?_
-    have : Function.update (fun n => v (n+1)) (3*i) (v 0) = fun n => v (if n = 3*i then 0 else n+1) := by
-      funext n; by_cases h : n = 3*i
-      · subst h; simp
-      · simp [Function.update_of_ne h, h]
-    rw [this]
-def mix (X F : N) (ty : ℕ → ℕ) (v : ℕ → N) (n : ℕ) : N := if n % 3 = 0 then J^[ty (n/3)] (v (n/3)) else if n % 3 = 1 then J^[n/3] F else J^[n/3] X
-theorem mix0 (X F : N) (ty) (v : ℕ → N) (m) : mix X F ty v (3*m) = J^[ty m] (v m) := by
-  unfold mix; rw [if_pos (by omega), show 3*m/3 = m by omega]
-theorem mix1 (X F : N) (ty) (v : ℕ → N) (m) : mix X F ty v (3*m+1) = J^[m] F := by
-  unfold mix; rw [if_neg (by omega), if_pos (by omega), show (3*m+1)/3 = m by omega]
-theorem mix2 (X F : N) (ty) (v : ℕ → N) (m) : mix X F ty v (3*m+2) = J^[m] X := by
-  unfold mix; rw [if_neg (by omega), if_neg (by omega), show (3*m+2)/3 = m by omega]
-theorem mix_up (X F : N) (ty) (v : ℕ → N) (i : ℕ) (x : N) : mix X F ty (Function.update v i x) = Function.update (mix X F ty v) (3*i) (J^[ty i] x) := by
-  funext n
-  by_cases h : n = 3*i
-  · subst h; rw [mix0]; simp
-  · rw [Function.update_of_ne h]; unfold mix
-    by_cases q : n % 3 = 0
-    · rw [if_pos q, if_pos q, Function.update_of_ne (by omega)]
-    · rw [if_neg q, if_neg q]
-include hE hB in
-theorem onto_it (r : ℕ) (X y : N) (h : y ε J^[r] X) : ∃ x, x ε X ∧ J^[r] x = y := by
-  obtain ⟨x, rfl⟩ := (hB.iterate r).2 y; exact ⟨x, (hE.raw r x X).1.mp h, rfl⟩
-/-- the relation of the NF model, after moving everything up by Jʳ -/
-def relF : Fm := .ex (.and (.isSub 0 3) (.and (.rel 4 2 0) (.m 1 0)))
-include hE in
-theorem BE_up (r : ℕ) (x y X F : N) : (∃ b, Sub b X ∧ (∃ p, p ε F ∧ IsOp p y b) ∧ x ε b) ↔
-    ∃ b, Sub b (J^[r] X) ∧ (∃ p, p ε J^[r] F ∧ IsOp p (J^[r] y) b) ∧ J^[r] x ε b := by
-  have := hE.it r relF (by simp [relF, Fm.rel, Fm.isSub, Fm.isOp, Fm.isPr, Fm.or, Fm.imp, Fm.iff, Fm.ex, Fm.pure, Tm.pure])
-    (fun _ => x) (cons x (cons y (cons X fun _ => F)))
-  simp only [relF, sat_and, sat_ex, sat_m, sat_isSub, sat_rel] at this
-  exact this
-include hE hB in
-theorem trans (ty : ℕ → ℕ) : ∀ a, NFdef.Strat ty a → ∀ v : ℕ → {x : N // x ε X}, NFdef.Sat (BE X F) a v ↔ TS ty a (mix X F ty fun n => (v n).1)
-  | .mem i k, h, v => by
-    simp only [NFdef.Sat, TS, mix0, mix1, mix2]
-    rw [show ty k = ty i + 1 from h, Function.iterate_succ_apply]
-    exact BE_up hE (ty i) (v i).1 (j (v k).1) X F
-  | .eq i k, h, v => by
-    simp only [NFdef.Sat, TS, mix0]
-    rw [show ty k = ty i from h, (hE.raw _ _ _).2.1, Subtype.ext_iff]
-  | .neg a, h, v => not_congr (trans ty a h v)
-  | .and a b, h, v => and_congr (trans ty a h.1 v) (trans ty b h.2 v)
-  | .all i a, h, v => by
-    simp only [NFdef.Sat, TS, mix2]
-    have e : ∀ x : {x : N // x ε X}, (fun n => (Function.update v i x n).1) = Function.update (fun n => (v n).1) i x.1 := fun x => by
-      funext n; by_cases q : n = i
-      · subst q; simp
-      · simp [Function.update_of_ne q]
-    constructor
-    · intro H y hy
-      obtain ⟨x, hx, rfl⟩ := onto_it hE hB _ _ _ hy
-      have := (trans ty a h _).mp (H ⟨x, hx⟩)
-      rwa [e, mix_up] at this
-    · intro H x
-      rw [trans ty a h, e, mix_up]; exact H _ ((hE.raw _ _ _).1.mpr x.2)
-include hN hE hB hS in
-theorem boffa : NFdef.NF (BE X F) := by
-  obtain ⟨nX, _, tot, ont, inj⟩ := hS
-  -- every subset of X is coded by a member of X
-  have code : ∀ b, Sub b X → ∃ y : {x : N // x ε X}, ∀ x : {x : N // x ε X}, BE X F x y ↔ x.1 ε b := by
-    intro b hb
-    obtain ⟨a, ha, hp⟩ := ont b hb
-    obtain ⟨y, rfl⟩ := hB.2 a
-    refine ⟨⟨y, (hE.raw 1 y X).1.mp ha⟩, fun x => ⟨fun ⟨b', h1, h2, h3⟩ => ?_, fun h => ⟨b, hb, hp, h⟩⟩⟩
-    rwa [(inj _ _ _ _ ha ha hb h1 hp h2).mp rfl]
-  refine ⟨?_, fun y z h => ?_, fun a ty hs v i => ?_⟩
-  · obtain ⟨y, _⟩ := code X ⟨nX, fun _ h => h⟩; exact ⟨y⟩
-  · have hy := (hE.raw 1 y.1 X).1.mpr y.2; have hz := (hE.raw 1 z.1 X).1.mpr z.2
-    obtain ⟨b, hb, p⟩ := tot _ hy; obtain ⟨c, hc, q⟩ := tot _ hz
-    have by' : ∀ x : {x : N // x ε X}, BE X F x y ↔ x.1 ε b := fun x =>
-      ⟨fun ⟨b', h1, h2, h3⟩ => by rwa [(inj _ _ _ _ hy hy hb h1 p h2).mp rfl], fun h => ⟨b, hb, p, h⟩⟩
-    have cz : ∀ x : {x : N // x ε X}, BE X F x z ↔ x.1 ε c := fun x =>
-      ⟨fun ⟨b', h1, h2, h3⟩ => by rwa [(inj _ _ _ _ hz hz hc h1 q h2).mp rfl], fun h => ⟨c, hc, q, h⟩⟩
-    have : b = c := hN.ext b c hb.1 hc.1 fun x => ⟨fun k => (cz ⟨x, hb.2 x k⟩).mp ((h _).mp ((by' ⟨x, hb.2 x k⟩).mpr k)),
-      fun k => (by' ⟨x, hc.2 x k⟩).mp ((h _).mpr ((cz ⟨x, hc.2 x k⟩).mpr k))⟩
-    exact Subtype.ext (hB.1 ((inj _ _ _ _ hy hz hb hc p q).mpr this))
-  · haveI : Nonempty N := ⟨X⟩
-    obtain ⟨f, w, pf, hf⟩ := (TS_D (N := N) ty a).ren fun n => if n = 3*i then 0 else n+1
-    obtain ⟨c, hc, mc⟩ := hN.sep f (pf rfl) w (mix X F ty fun n => (v n).1) (J^[ty i] X)
-    obtain ⟨c0, rfl⟩ := (hB.iterate (ty i)).2 c
-    have nc : ¬ At c0 := fun h => hc ((hE.raw _ c0 c0).2.2.mpr h)
-    obtain ⟨y, hy⟩ := code c0 ⟨nc, fun x hx => (hE.raw _ x X).1.mp ((mc _).mp ((hE.raw _ x c0).1.mpr hx)).1⟩
-    refine ⟨y, fun x => ?_⟩
-    rw [hy, ← (hE.raw (ty i) _ _).1, mc, ← hf, trans hE hB ty a hs]
-    have e : (fun n => (Function.update v i x n).1) = Function.update (fun n => (v n).1) i x.1 := by
-      funext n; by_cases q : n = i
-      · subst q; simp
-      · simp [Function.update_of_ne q]
-    rw [e, mix_up]
-    have : (fun n => cons (J^[ty i] x.1) (mix X F ty fun n => (v n).1) (if n = 3*i then 0 else n+1)) = Function.update (mix X F ty fun n => (v n).1) (3*i) (J^[ty i] x.1) := by
-      funext n; by_cases h : n = 3*i
-      · subst h; simp
-      · simp [Function.update_of_ne h, h]
-    rw [← this]; exact and_iff_right ((hE.raw _ _ _).1.mpr x.2)
-end Boffa
-end ZR
 
-/-! Part 2. Basic set theory inside a model of ZF. -/
+/-! Part 3. Levels with a level-raising elementary map give a model of NF. -/
+namespace RNF
+universe u
+open NFdef (Fm Strat)
+def Below (N : ℕ) : Fm → Prop
+  | .mem i k => i < N ∧ k < N
+  | .eq i k => i < N ∧ k < N
+  | .neg a => Below N a
+  | .and a b => Below N a ∧ Below N b
+  | .all i a => i < N ∧ Below N a
+/-- quantifier over variable i ranges over D i -/
+def Sat {W : Type u} (E : W → W → Prop) (D : ℕ → W → Prop) : Fm → (ℕ → W) → Prop
+  | .mem i k, v => E (v i) (v k)
+  | .eq i k, v => v i = v k
+  | .neg a, v => ¬ Sat E D a v
+  | .and a b, v => Sat E D a v ∧ Sat E D b v
+  | .all i a, v => ∀ x, D i x → Sat E D a (Function.update v i x)
+/-- NF: extensionality and comprehension for every stratified formula, with parameters.  (The domain must also be nonempty; the main theorem says so.) -/
+def NF {M : Type u} (E : M → M → Prop) : Prop :=
+  (∀ y z, (∀ x, E x y ↔ E x z) → y = z) ∧
+  ∀ (a : Fm) (ty : ℕ → ℕ), Strat ty a → ∀ (v : ℕ → M) (i : ℕ), ∃ y, ∀ x, E x y ↔ Sat E (fun _ _ => True) a (Function.update v i x)
+
+theorem Below.mono {N M : ℕ} (h : N ≤ M) : ∀ a, Below N a → Below M a
+  | .mem _ _, q => ⟨q.1.trans_le h, q.2.trans_le h⟩
+  | .eq _ _, q => ⟨q.1.trans_le h, q.2.trans_le h⟩
+  | .neg a, q => Below.mono h a q
+  | .and a b, q => ⟨Below.mono h a q.1, Below.mono h b q.2⟩
+  | .all _ a, q => ⟨q.1.trans_le h, Below.mono h a q.2⟩
+theorem ex_below : ∀ a, ∃ N, Below N a
+  | .mem i k => ⟨i + k + 1, by constructor <;> omega⟩
+  | .eq i k => ⟨i + k + 1, by constructor <;> omega⟩
+  | .neg a => ex_below a
+  | .and a b => let ⟨n, h⟩ := ex_below a; let ⟨m, k⟩ := ex_below b
+      ⟨n + m, h.mono (by omega), k.mono (by omega)⟩
+  | .all i a => let ⟨n, h⟩ := ex_below a; ⟨n + i + 1, by omega, h.mono (by omega)⟩
+theorem sat_congr {W : Type u} (E : W → W → Prop) (D D' : ℕ → W → Prop) (N : ℕ) (hD : ∀ i < N, D i = D' i) : ∀ (a : Fm), Below N a → ∀ v w : ℕ → W,
+    (∀ i < N, v i = w i) → (Sat E D a v ↔ Sat E D' a w)
+  | .mem i k, b, v, w, h => by simp only [Sat]; rw [h i b.1, h k b.2]
+  | .eq i k, b, v, w, h => by simp only [Sat]; rw [h i b.1, h k b.2]
+  | .neg a, b, v, w, h => not_congr (sat_congr E D D' N hD a b v w h)
+  | .and a c, b, v, w, h => and_congr (sat_congr E D D' N hD a b.1 v w h) (sat_congr E D D' N hD c b.2 v w h)
+  | .all i a, b, v, w, h => by
+      simp only [Sat]; rw [hD i b.1]
+      refine forall_congr' fun x => imp_congr_right fun _ => sat_congr E D D' N hD a b.2 _ _ fun k hk => ?_
+      by_cases e : k = i
+      · subst e; simp
+      · simp [Function.update_of_ne e, h k hk]
+
+variable {W : Type u} (E : W → W → Prop) (lev : W → ℕ) (J : W → W)
+/-- truth in the levels k, k+1, k+2, ... -/
+def TSat (k : ℕ) (ty : ℕ → ℕ) (a : Fm) (v : ℕ → W) : Prop := Sat E (fun i x => lev x = k + ty i) a v
+/-- J raises the level by one and preserves every typed formula. -/
+def Elem : Prop := (∀ x, lev (J x) = lev x + 1) ∧ ∀ a ty, Strat ty a → ∀ k v, (∀ i, lev (v i) = k + ty i) →
+  (TSat E lev k ty a v ↔ TSat E lev (k+1) ty a (fun i => J (v i)))
+
+section
+variable {E lev J}
+theorem lev_it (h : Elem E lev J) (r : ℕ) (x : W) : lev (J^[r] x) = lev x + r := by
+  induction r with
+  | zero => rfl
+  | succ r ih => rw [Function.iterate_succ_apply', h.1, ih]; omega
+theorem up_it (h : Elem E lev J) (a ty) (hs : Strat ty a) (r k : ℕ) (v : ℕ → W) (hv : ∀ i, lev (v i) = k + ty i) :
+    TSat E lev k ty a v ↔ TSat E lev (k+r) ty a (fun i => J^[r] (v i)) := by
+  induction r with
+  | zero => rfl
+  | succ r ih =>
+    rw [ih, h.2 a ty hs (k+r) _ (fun i => by rw [lev_it h, hv]; omega)]
+    simp only [Function.iterate_succ_apply']; rfl
+theorem mem_it (h : Elem E lev J) (r : ℕ) (x y : W) (l : lev y = lev x + 1) : E (J^[r] x) (J^[r] y) ↔ E x y :=
+  (up_it h (.mem 0 1) (fun i => if i = 0 then 0 else 1) (by simp [Strat]) r (lev x) (fun i => if i = 0 then x else y)
+    (by intro i; by_cases e : i = 0 <;> simp [e, l])).symm
+theorem eq_it (h : Elem E lev J) (r : ℕ) (x y : W) (l : lev y = lev x) : J^[r] x = J^[r] y ↔ x = y :=
+  (up_it h (.eq 0 1) (fun _ => 0) (by simp [Strat]) r (lev x) (fun i => if i = 0 then x else y)
+    (by intro i; by_cases e : i = 0 <;> simp [e, l])).symm
+
+def lim (h : Elem E lev J) : Setoid W where
+  r x y := ∃ p q, J^[p] x = J^[q] y
+  iseqv := ⟨fun _ => ⟨0, 0, rfl⟩, fun ⟨p, q, e⟩ => ⟨q, p, e.symm⟩, fun {x y z} ⟨p, q, e⟩ ⟨p', q', e'⟩ =>
+    ⟨p' + p, q + q', by rw [Function.iterate_add_apply, e, ← Function.iterate_add_apply, add_comm p' q, Function.iterate_add_apply, e', ← Function.iterate_add_apply]⟩⟩
+def LE (h : Elem E lev J) (a b : Quotient (lim h)) : Prop := ∃ x y, ⟦x⟧ = a ∧ ⟦y⟧ = b ∧ lev y = lev x + 1 ∧ E x y
+
+theorem it_mk (h : Elem E lev J) (r : ℕ) (x : W) : (⟦J^[r] x⟧ : Quotient (lim h)) = ⟦x⟧ := Quotient.sound ⟨0, r, rfl⟩
+theorem mk_eq (h : Elem E lev J) (x y : W) (l : lev y = lev x) : (⟦x⟧ : Quotient (lim h)) = ⟦y⟧ ↔ x = y := by
+  refine ⟨fun e => ?_, fun e => by rw [e]⟩
+  obtain ⟨p, q, e⟩ := Quotient.exact e
+  have := congrArg lev e; rw [lev_it h, lev_it h] at this
+  have : p = q := by omega
+  subst this; exact (eq_it h p x y l).mp e
+theorem mk_mem (h : Elem E lev J) (x y : W) (l : lev y = lev x + 1) : LE h ⟦x⟧ ⟦y⟧ ↔ E x y := by
+  refine ⟨?_, fun e => ⟨x, y, rfl, rfl, l, e⟩⟩
+  rintro ⟨x', y', ex, ey, l', e⟩
+  have a : J^[lev x'] x = J^[lev x] x' := (mk_eq h _ _ (by rw [lev_it h, lev_it h]; omega)).mp (by rw [it_mk, it_mk, ex])
+  have b : J^[lev x'] y = J^[lev x] y' := (mk_eq h _ _ (by rw [lev_it h, lev_it h]; omega)).mp (by rw [it_mk, it_mk, ey])
+  rw [← mem_it h (lev x') x y l, a, b, mem_it h _ _ _ l']; exact e
+
+/-- The limit satisfies a stratified formula exactly when the levels do. -/
+theorem limit (h : Elem E lev J) (ty : ℕ → ℕ) : ∀ a, Strat ty a → ∀ k v, (∀ i, lev (v i) = k + ty i) →
+    (Sat (LE h) (fun _ _ => True) a (fun i => ⟦v i⟧) ↔ TSat E lev k ty a v)
+  | .mem i m, hs, k, v, hv => mk_mem h _ _ (by simp only [Strat] at hs; rw [hv, hv, hs]; omega)
+  | .eq i m, hs, k, v, hv => mk_eq h _ _ (by simp only [Strat] at hs; rw [hv, hv, hs])
+  | .neg a, hs, k, v, hv => not_congr (limit h ty a hs k v hv)
+  | .and a b, hs, k, v, hv => and_congr (limit h ty a hs.1 k v hv) (limit h ty b hs.2 k v hv)
+  | .all i a, hs, k, v, hv => by
+      have mv : ∀ (w : ℕ → W) x, (fun m => (⟦Function.update w i x m⟧ : Quotient (lim h))) = Function.update (fun m => ⟦w m⟧) i ⟦x⟧ := by
+        intro w x; funext m; by_cases e : m = i
+        · subst e; simp
+        · simp [Function.update_of_ne e]
+      have tv : ∀ (k : ℕ) (w : ℕ → W) x, (∀ m, lev (w m) = k + ty m) → lev x = k + ty i → ∀ m, lev (Function.update w i x m) = k + ty m := by
+        intro k w x hw hx m; by_cases e : m = i
+        · subst e; simpa using hx
+        · simpa [Function.update_of_ne e] using hw m
+      constructor
+      · intro H x hx
+        refine (limit h ty a hs k _ (tv k v x hv hx)).mp ?_
+        rw [mv]; exact H _ trivial
+      · intro H q _
+        obtain ⟨x, rfl⟩ := Quotient.exists_rep q
+        have H2 := (up_it h (.all i a) ty hs (lev x) k v hv).mp H
+        have hw : ∀ m, lev (J^[lev x] (v m)) = (k + lev x) + ty m := fun m => by rw [lev_it h, hv]; omega
+        have hx : lev (J^[k + ty i] x) = (k + lev x) + ty i := by rw [lev_it h]; omega
+        have := (limit h ty a hs (k + lev x) _ (tv _ _ _ hw hx)).mpr (H2 _ hx)
+        rw [mv] at this; simpa only [it_mk] using this
+end
+
+/-- What is needed of the levels: extensionality, and every definable set is an object. -/
+theorem nf_of_elem (h : Elem E lev J) (ne : ∀ n, ∃ x, lev x = n)
+    (ext : ∀ y z, lev z = lev y → lev y ≠ 0 → (∀ x, lev x + 1 = lev y → (E x y ↔ E x z)) → y = z)
+    (comp : ∀ a ty, Strat ty a → ∀ k v, (∀ i, lev (v i) = k + ty i) → ∀ i, ∃ y, lev y = k + ty i + 1 ∧
+      ∀ x, lev x = k + ty i → (E x y ↔ TSat E lev k ty a (Function.update v i x))) : NF (LE h) := by
+  constructor
+  · intro y z H
+    obtain ⟨y, rfl⟩ := Quotient.exists_rep y
+    obtain ⟨z, rfl⟩ := Quotient.exists_rep z
+    rw [← it_mk h (lev z + 1) y, ← it_mk h (lev y + 1) z] at H ⊢
+    congr 1
+    refine ext _ _ (by rw [lev_it h, lev_it h]; omega) (by rw [lev_it h]; omega) fun x hx => ?_
+    rw [← mk_mem h _ _ hx.symm, ← mk_mem h x _ (by rw [lev_it h] at *; omega)]; exact H _
+  · intro a ty hs v i
+    obtain ⟨N, hN⟩ := ex_below a
+    choose r hr using fun m => Quotient.exists_rep (v m)
+    choose d hd using ne
+    let k := (Finset.range N).sup fun m => lev (r m)
+    have hk : ∀ m < N, lev (r m) ≤ k := fun m hm => Finset.le_sup (f := fun m => lev (r m)) (Finset.mem_range.mpr hm)
+    let w : ℕ → W := fun m => if m < N then J^[k + ty m - lev (r m)] (r m) else d (k + ty m)
+    have hw : ∀ m, lev (w m) = k + ty m := by
+      intro m; by_cases e : m < N
+      · simp only [w, if_pos e]; rw [lev_it h]; have := hk m e; omega
+      · simp only [w, if_neg e]; exact hd _
+    have wv : ∀ m < N, (⟦w m⟧ : Quotient (lim h)) = v m := fun m e => by simp only [w, if_pos e]; rw [it_mk, hr]
+    obtain ⟨y, ly, hy⟩ := comp a ty hs k w hw i
+    refine ⟨⟦y⟧, fun q => ?_⟩
+    obtain ⟨x, rfl⟩ := Quotient.exists_rep q
+    -- move everything up by R = lev x levels
+    have F : ∀ R x, lev x = k + R + ty i → (E x (J^[R] y) ↔ TSat E lev (k+R) ty a (Function.update (fun m => J^[R] (w m)) i x)) := by
+      obtain ⟨N', big⟩ : ∃ N', N' = N + i + 1 := ⟨_, rfl⟩
+      let ty' : ℕ → ℕ := Function.update ty N' (ty i + 1)
+      let nn : Fm → Fm → Fm := fun p q => .neg (.and p (.neg q))
+      let f : Fm := .all i (.and (nn (.mem i N') a) (nn a (.mem i N')))
+      have hsa : ∀ b, Below N b → Strat ty b → Strat ty' b := by
+        intro b; induction b with
+        | mem p q => intro b s; simp only [Strat, Below, ty'] at *; rw [Function.update_of_ne (by omega), Function.update_of_ne (by omega)]; exact s
+        | eq p q => intro b s; simp only [Strat, Below, ty'] at *; rw [Function.update_of_ne (by omega), Function.update_of_ne (by omega)]; exact s
+        | neg b ih => intro b s; exact ih b s
+        | and b c i1 i2 => intro b s; exact ⟨i1 b.1 s.1, i2 b.2 s.2⟩
+        | all p b ih => intro b s; exact ih b.2 s
+      have hf : Strat ty' f := by
+        have a1 := hsa a hN hs
+        have a2 : ty' N' = ty' i + 1 := by simp only [ty']; rw [Function.update_self, Function.update_of_ne (by omega)]
+        exact ⟨⟨a2, a1⟩, ⟨a1, a2⟩⟩
+      have ev : ∀ K (z : ℕ → W) t, TSat E lev K ty' f (Function.update z N' t) ↔
+          ∀ x, lev x = K + ty i → (E x t ↔ TSat E lev K ty a (Function.update z i x)) := by
+        intro K z t
+        have ti : ty' i = ty i := Function.update_of_ne (by omega) _ _
+        simp only [TSat, f, nn, Sat, ti]
+        refine forall_congr' fun x => imp_congr_right fun _ => ?_
+        have c : Sat E (fun i x => lev x = K + ty' i) a (Function.update (Function.update z N' t) i x) ↔
+            Sat E (fun i x => lev x = K + ty i) a (Function.update z i x) := by
+          refine sat_congr E _ _ N (fun m hm => ?_) a hN _ _ fun m hm => ?_
+          · funext x; simp only [ty']; rw [Function.update_of_ne (by omega)]
+          · by_cases e : m = i
+            · subst e; simp
+            · rw [Function.update_of_ne e, Function.update_of_ne e, Function.update_of_ne (by omega)]
+        rw [c, Function.update_self, Function.update_of_ne (by omega : N' ≠ i), Function.update_self]; tauto
+      intro R x hx
+      have lv : ∀ m, lev (Function.update w N' y m) = k + ty' m := by
+        intro m; by_cases e : m = N'
+        · subst e; simp only [ty', Function.update_self]; omega
+        · simp only [ty', Function.update_of_ne e]; exact hw m
+      have := (up_it h f ty' hf R k _ lv).mp ((ev k w y).mpr hy)
+      have e2 : (fun m => J^[R] (Function.update w N' y m)) = Function.update (fun m => J^[R] (w m)) N' (J^[R] y) := by
+        funext m; by_cases e : m = N'
+        · subst e; simp
+        · simp [Function.update_of_ne e]
+      rw [e2, ev] at this; exact this x hx
+    have lx : lev (J^[k + ty i] x) = k + lev x + ty i := by rw [lev_it h]; omega
+    have G := F (lev x) _ lx
+    rw [← it_mk h (k + ty i) x, ← it_mk h (lev x) y, mk_mem h _ _ (by rw [lev_it h, lev_it h]; omega), G,
+      ← limit h ty a hs (k + lev x) _ (by
+        intro m; by_cases e : m = i
+        · subst e; simpa using lx
+        · simp only [Function.update_of_ne e]; rw [lev_it h, hw]; omega)]
+    refine sat_congr _ _ _ N (fun _ _ => rfl) a hN _ _ fun m hm => ?_
+    by_cases e : m = i
+    · subst e; simp
+    · simp only [Function.update_of_ne e]; rw [it_mk, wv m hm]
+end RNF
+
+/-! Part 4. Basic set theory inside a model of ZF. -/
 namespace ZR
 universe u
 variable {U : Type u} [ZF U]
@@ -965,7 +799,7 @@ theorem rc_eq (x : U) : rc G x = G x (mk fun z => ∃ t, t ε x ∧ z = rc G t) 
   rw [← this]; exact e
 end ZR
 
-/-! Part 3. Ordinals, sequences, colours and vertices. -/
+/-! Part 5. Ordinals, sequences, colours and vertices. -/
 namespace ZR
 universe u
 variable {U : Type u} [ZF U]
@@ -1243,12 +1077,11 @@ theorem emp_V : ¬ (emp : U) ε V L := fun h => by
 def adj (x y : U) : Prop := y ε nb x ∨ x ε nb y
 theorem Df.adj' : Df false fun v : ℕ → U => adj (v 0) (v 1) := by unfold adj; dfn
 macro_rules | `(tactic| dstep) => `(tactic| with_reducible apply Df.s2 Df.adj')
-theorem adj.symm (h : adj x y) : adj y x := Or.symm h
 theorem adj_cp (hx : x ε V L) (hy : y ε V L) (h : adj x y) : Cp (sq x) (sq y) :=
   h.elim (fun h => (V_nb hx h).2.2.symm) fun h => (V_nb hy h).2.2
 end ZR
 
-/-! Part 4. Homogeneity of the graph, inside the model. -/
+/-! Part 6. Homogeneity of the graph, inside the model. -/
 namespace ZR
 universe u
 variable {U : Type u} [ZF U]
@@ -1451,7 +1284,7 @@ def Au (L g : U) : Prop := PIs L g ∧ (∀ x, x ε V L → ∃ y, op x y ε g) 
 theorem Df.Au' : Df false fun v : ℕ → U => Au (v 0) (v 1) := by unfold Au; dfn
 macro_rules | `(tactic| dstep) => `(tactic| with_reducible apply Df.s2 Df.Au')
 
-/-- Lemma 1: homogeneity -/
+/-- homogeneity -/
 theorem homog {O : U} (hO : PIs L O) (b1 : ∃ m, m ε om ∧ ∀ x y, op x y ε O → st x ε m) (b2 : ∃ m, m ε om ∧ ∀ x y, op x y ε O → st y ε m) :
     ∃ g, Au L g ∧ sb O g := by
   have g0 : Good L O O := ⟨hO, fun _ h => h, b1, b2, fun x y h k => absurd h k, fun x y h k => absurd h k⟩
@@ -1490,8 +1323,8 @@ theorem homog {O : U} (hO : PIs L O) (b1 : ∃ m, m ε om ∧ ∀ x y, op x y ε
   · exact (mu _ _).mpr ⟨emp, zero_om, (key _ zero_om).1.2.1 p hp⟩
 end ZR
 
-/-! Part 5. The action of the automorphisms, finite supports, and the permutation model.
-In the permutation model atoms are the vertices, and a set is coded with the extra member ∅ as a marker. -/
+/-! Part 7. The action of the graph automorphisms, and finite supports.
+Every set used below, other than a vertex, has the extra member ∅.  It serves only to tell such a set from a vertex. -/
 namespace ZR
 universe u
 variable {U : Type u} [ZF U] {L : U}
@@ -1570,12 +1403,6 @@ theorem act_ri {g : U} (h : Au L g) (x : U) : act L g (act L (iv g) x) = x := by
 theorem act_inj {g x y : U} (h : Au L g) : act L g x = act L g y ↔ x = y := ⟨fun e => by rw [← act_li h x, e, act_li h], fun e => by rw [e]⟩
 theorem act_mem {g x y : U} (h : Au L g) (k : emp ε y) : act L g x ε act L g y ↔ x ε y := by
   rw [act_set k]; exact ⟨fun ⟨t, ht, e⟩ => by rw [(act_inj h).mp e]; exact ht, fun q => ⟨x, q, rfl⟩⟩
-theorem act_inV {g x : U} (h : Au L g) : act L g x ε V L ↔ x ε V L := by
-  have one : ∀ {g x : U}, Au L g → x ε V L → act L g x ε V L := fun h k => by rw [act_V k]; exact h.V k
-  exact ⟨fun k => by have := one h.iv k; rwa [act_li h] at this, one h⟩
-theorem act_isM {g x : U} (h : Au L g) : emp ε act L g x ↔ emp ε x := by
-  refine ⟨fun k => ?_, act_mark⟩
-  have := act_mark (L := L) (g := iv g) k; rwa [act_li h] at this
 
 /-! ### Finite sets of vertices -/
 variable (L)
@@ -1653,7 +1480,6 @@ theorem Tp.ind {P : U → Prop} (d : D1 P) (z : P emp) (s : ∀ c x, P c → x �
       rw [this]; exact hc
 theorem Fs.uni {c d : U} (h : Fs L c) (k : Fs L d) : Fs L (uni c d) := by
   refine Tp.ind (P := fun d => Fs L (ZR.uni c d)) (by dfn) (h.congr fun x => by simp [nmem_emp]) (fun d x a b => (a.add b).congr fun y => by simp; tauto) k
-theorem Fs.sg {x : U} (h : x ε V L) : Fs L (sg x) := (Fs.emp.add h).congr fun y => by simp [nmem_emp]
 theorem Fs.bd {c : U} (h : Fs L c) : ∃ m, m ε om ∧ ∀ x, x ε c → st x ε m := by
   refine Tp.ind (P := fun c => ∃ m, m ε om ∧ ∀ x, x ε c → st x ε m) (by dfn) ⟨ZR.emp, zero_om, fun x h => absurd h (nmem_emp x)⟩ ?_ h
   rintro c x ⟨m, hm, a⟩ hx
@@ -1666,22 +1492,8 @@ theorem Fs.im {c g : U} (h : Fs L c) (hg : Au L g) : ∃ d, Fs L d ∧ ∀ x, x 
   refine ⟨_, hd.add (hg.V hx), fun y hy => ?_⟩
   rw [mem_uni, ZR.mem_sg] at hy ⊢
   rcases hy with hy | rfl; exacts [.inl (a y hy), .inr rfl]
-/-- a sub-collection of a finite set is finite -/
-theorem Fs.sep {c : U} {P : U → Prop} (d : D1 P) (h : Fs L c) : Fs L (mk fun x => x ε c ∧ P x) := by
-  have d1 : ∀ k, Df true fun v : ℕ → U => P (v k) := fun k => d.ren fun _ => k
-  have m : ∀ c x, x ε mk (fun x => x ε c ∧ P x) ↔ x ε c ∧ P x := fun c x => mem_sep d
-  refine Tp.ind (P := fun c => Fs L (mk fun x => x ε c ∧ P x)) ?_ (Fs.emp.congr fun x => by rw [m]; simp [nmem_emp]) ?_ h
-  · exact Df.s2 Df.Fs' (by dfn) (Dt.mk (Df.and (by dfn) (d1 _)))
-  · intro c x a hx
-    by_cases q : P x
-    · exact (a.add hx).congr fun y => by rw [m, mem_uni, mem_uni, m, ZR.mem_sg]; constructor
-                                         · rintro ⟨h | h, k⟩; exacts [.inl ⟨h, k⟩, .inr h]
-                                         · rintro (h | rfl); exacts [⟨.inl h.1, h.2⟩, ⟨.inr rfl, q⟩]
-    · exact a.congr fun y => by rw [m, m, mem_uni, ZR.mem_sg]; constructor
-                                · rintro ⟨h | rfl, k⟩; exacts [⟨h, k⟩, absurd k q]
-                                · exact fun h => ⟨.inl h.1, h.2⟩
 
-/-! ### Symmetric sets and the class M -/
+/-! ### Symmetric sets -/
 def Fx (g c : U) : Prop := ∀ y, y ε c → app g y = y
 theorem Df.Fx' : Df false fun v : ℕ → U => Fx (v 0) (v 1) := by unfold Fx; dfn
 macro_rules | `(tactic| dstep) => `(tactic| with_reducible apply Df.s2 Df.Fx')
@@ -1689,45 +1501,7 @@ variable (L)
 def Sym (x : U) : Prop := ∃ c, Fs L c ∧ ∀ g, Au L g → Fx g c → act L g x = x
 theorem Df.Sym' : Df false fun v : ℕ → U => Sym (v 0) (v 1) := by unfold Sym; dfn
 macro_rules | `(tactic| dstep) => `(tactic| with_reducible apply Df.s2 Df.Sym')
-noncomputable def Gm (x s : U) : U := mk fun z => z = emp ∧ ¬ (x = emp ∨ x ε V L ∨ (emp ε x ∧ Sym L x ∧ ∀ e, e ε s → e = emp))
-theorem Dt.Gm' : Dt false fun v : ℕ → U => Gm (v 0) (v 1) (v 2) := by unfold Gm; dfn
-macro_rules | `(tactic| dstep) => `(tactic| with_reducible apply Dt.s3 Dt.Gm')
-noncomputable def bad (x : U) : U := rc (Gm L) x
-theorem Dt.bad' : Dt false fun v : ℕ → U => bad (v 0) (v 1) := Dt.rc (G := fun v => Gm (v 0)) (t := fun v => v 1) (by dfn) (by dfn)
-macro_rules | `(tactic| dstep) => `(tactic| with_reducible apply Dt.s2 Dt.bad')
-/-- members of the permutation model -/
-def M (x : U) : Prop := x ≠ emp ∧ bad L x = emp
-theorem Df.M' : Df false fun v : ℕ → U => M (v 0) (v 1) := by unfold M Ne; dfn
-macro_rules | `(tactic| dstep) => `(tactic| with_reducible apply Df.s2 Df.M')
 variable {L}
-theorem bad_iff {x : U} : bad L x = emp ↔ x = emp ∨ x ε V L ∨ (emp ε x ∧ Sym L x ∧ ∀ y, y ε x → bad L y = emp) := by
-  have h : bad L x = Gm L x (mk fun z => ∃ t, t ε x ∧ z = bad L t) := rc_eq (by dfn) x
-  have S : isS fun z => ∃ t, t ε x ∧ z = bad L t := isS_im x (by dfn)
-  have m : ∀ s z, z ε Gm L x s ↔ z = emp ∧ ¬ (x = emp ∨ x ε V L ∨ (emp ε x ∧ Sym L x ∧ ∀ e, e ε s → e = emp)) := fun s z =>
-    mem_mk (isS_sub (sg emp) (fun z h => by simp [h.1]) (by dfn))
-  have q : (∀ e, e ε mk (fun z => ∃ t, t ε x ∧ z = bad L t) → e = emp) ↔ ∀ y, y ε x → bad L y = emp :=
-    ⟨fun h y hy => h _ ((mem_mk S).mpr ⟨y, hy, rfl⟩), fun h e he => by obtain ⟨t, ht, rfl⟩ := (mem_mk S).mp he; exact h t ht⟩
-  rw [h, eq_emp, ← q]
-  constructor
-  · intro k; by_contra r; exact k emp ((m _ _).mpr ⟨rfl, r⟩)
-  · intro k z hz; exact ((m _ _).mp hz).2 k
-theorem M_iff {x : U} : M L x ↔ x ε V L ∨ (emp ε x ∧ Sym L x ∧ ∀ y, y ε x → y = emp ∨ M L y) := by
-  have q : ∀ y, bad L y = emp ↔ y = emp ∨ M L y := fun y => by
-    by_cases h : y = emp
-    · subst h; exact ⟨fun _ => .inl rfl, fun _ => bad_iff.mpr (.inl rfl)⟩
-    · simp [M, h]
-  rw [M, bad_iff]; simp only [q]
-  constructor
-  · rintro ⟨a, b | b | b⟩; exacts [absurd b a, .inl b, .inr b]
-  · rintro (b | b); exacts [⟨fun e => emp_V (e ▸ b), .inr (.inl b)⟩, ⟨fun e => nmem_emp _ (e ▸ b.1), .inr (.inr b)⟩]
-theorem M.ne {x : U} (h : M L x) : x ≠ emp := h.1
-theorem M.mem {x y : U} (h : M L x) (k : emp ε x) (q : y ε x) (n : y ≠ emp) : M L y := by
-  rcases M_iff.mp h with h | h; exacts [absurd k (V_mark h), (h.2.2 y q).resolve_left n]
-theorem M.sym {x : U} (h : M L x) : Sym L x := by
-  rcases M_iff.mp h with h | h
-  · exact ⟨sg x, Fs.sg h, fun g _ k => by rw [act_V h]; exact k x (by simp)⟩
-  · exact h.2.1
-theorem M.set {x : U} (h : M L x) (k : ¬ x ε V L) : emp ε x := ((M_iff.mp h).resolve_left k).1
 theorem Sym.act {x g : U} (h : Sym L x) (hg : Au L g) : Sym L (act L g x) := by
   obtain ⟨c, hc, k⟩ := h
   obtain ⟨d, hd, e⟩ := hc.im hg
@@ -1740,31 +1514,6 @@ theorem Sym.act {x g : U} (h : Sym L x) (hg : Au L g) : Sym L (act L g x) := by
   rw [act_comp hg.iv ha eb, act_comp hf hg ea] at this
   have := congrArg (ZR.act L g) this
   rwa [act_ri hg] at this
-theorem M.act {x g : U} (hg : Au L g) (h : M L x) : M L (act L g x) := by
-  revert h
-  refine ep_ind (P := fun x => M L x → M L (ZR.act L g x)) (by dfn) (fun x ih h => ?_) x
-  rcases M_iff.mp h with h | h
-  · exact M_iff.mpr (.inl ((act_inV hg).mpr h))
-  · refine M_iff.mpr (.inr ⟨act_mark h.1, h.2.1.act hg, fun y hy => ?_⟩)
-    obtain ⟨t, ht, rfl⟩ := (act_set h.1).mp hy
-    rcases h.2.2 t ht with rfl | k
-    · exact .inl (act_emp g)
-    · exact .inr (ih t ht k)
-/-- a symmetric set of members of M is in M -/
-theorem mkM {P : U → Prop} (S : isS fun x => M L x ∧ P x) {c : U} (hc : Fs L c)
-    (inv : ∀ g, Au L g → Fx g c → ∀ x, M L x → P x → P (act L g x)) : ∃ m, M L m ∧ emp ε m ∧ ∀ x, x ε m ↔ x = emp ∨ (M L x ∧ P x) := by
-  let m := uni (sg emp) (mk fun x => M L x ∧ P x)
-  have hm : ∀ x, x ε m ↔ x = emp ∨ (M L x ∧ P x) := fun x => by simp only [m]; rw [mem_uni, mem_sg, mem_mk S]
-  have e : emp ε m := (hm _).mpr (.inl rfl)
-  have inv' : ∀ g, Au L g → Fx g c → ∀ x, x ε m → act L g x ε m := fun g hg k x hx => by
-    rcases (hm x).mp hx with rfl | h
-    · rw [act_emp]; exact e
-    · exact (hm _).mpr (.inr ⟨h.1.act hg, inv g hg k x h.1 h.2⟩)
-  refine ⟨m, M_iff.mpr (.inr ⟨e, ⟨c, hc, fun g hg k => ext fun z => ?_⟩, fun y hy => ((hm y).mp hy).imp id fun h => h.1⟩), e, hm⟩
-  rw [act_set e]; constructor
-  · rintro ⟨t, ht, rfl⟩; exact inv' g hg k t ht
-  · intro hz; exact ⟨act L (iv g) z, inv' _ hg.iv (fun y hy => by
-      have := hg.li (hc.sub hy); rwa [k y hy] at this) z hz, (act_ri hg z).symm⟩
 theorem act_nat {g n : U} (hn : n ε om) : act L g n = n := by
   refine om_ind (P := fun n => act L g n = n) (by dfn) (act_emp g) (fun n hn ih => ?_) n hn
   refine om_strong (P := fun n => act L g (su n) = su n) (by dfn) (fun n hn ih => ext fun z => ?_) n hn
@@ -1777,19 +1526,13 @@ theorem act_nat {g n : U} (hn : n ε om) : act L g n = n := by
       · exact (om_On hn).1 _ h m (by simp)
       · rw [← h]; simp
   exact ⟨fun ⟨t, ht, e⟩ => by rw [e, this t ht]; exact ht, fun hz => ⟨z, hz, (this z hz).symm⟩⟩
-theorem M_nat {n : U} (hn : n ε om) (h : n ≠ emp) : M L n := by
-  revert h
-  refine om_strong (P := fun n => n ≠ emp → M L n) (by unfold Ne; dfn) (fun n hn ih h => ?_) n hn
-  obtain ⟨m, hm, rfl⟩ := (om_cases hn).resolve_left h
-  refine M_iff.mpr (.inr ⟨zero_su hm, ⟨emp, Fs.emp, fun g _ _ => act_nat hn⟩, fun y hy => ?_⟩)
-  by_cases e : y = emp; exacts [.inl e, .inr (ih y hy e)]
 end ZR
 
-/-! Part 7. Tuples of vertices, the set D(u), and the two codes. -/
+/-! Part 8. Tuples of vertices. -/
 namespace ZR
 universe u
 variable {U : Type u} [ZF U]
-/-! ### Ordered pairs of the permutation model (sets carry the marker ∅) -/
+/-! ### Ordered pairs with the extra member ∅ -/
 noncomputable def tri (a b : U) : U := uni (sg emp) (pr a b)
 noncomputable def oq (a b : U) : U := uni (sg emp) (pr (tri a a) (tri a b))
 theorem Dt.tri' : Dt false fun v : ℕ → U => tri (v 0) (v 1) := by unfold tri; dfn
@@ -1838,15 +1581,6 @@ theorem act_oq (g a b : U) : act L g (oq a b) = oq (act L g a) (act L g b) := ex
   constructor
   · rintro ⟨t, rfl | rfl | rfl, e⟩; exacts [.inl (e.trans (act_emp g)), .inr (.inl e), .inr (.inr e)]
   · rintro (e | e | e); exacts [⟨emp, .inl rfl, e.trans (act_emp g).symm⟩, ⟨_, .inr (.inl rfl), e⟩, ⟨_, .inr (.inr rfl), e⟩]
-theorem Sym.two {a b : U} (ha : Sym L a) (hb : Sym L b) {x : U} (h : ∀ g, ZR.act L g a = a → ZR.act L g b = b → ZR.act L g x = x) : Sym L x := by
-  obtain ⟨c, hc, k⟩ := ha; obtain ⟨d, hd, k'⟩ := hb
-  exact ⟨uni c d, hc.uni hd, fun g hg q => h g (k g hg fun y hy => q y (by simp [hy])) (k' g hg fun y hy => q y (by simp [hy]))⟩
-theorem M_tri {a b : U} (ha : M L a) (hb : M L b) : M L (tri a b) :=
-  M_iff.mpr (.inr ⟨mem_tri.mpr (.inl rfl), Sym.two ha.sym hb.sym fun g h k => by rw [act_tri, h, k], fun y hy => by
-    rcases mem_tri.mp hy with e | rfl | rfl; exacts [.inl e, .inr ha, .inr hb]⟩)
-theorem M_oq {a b : U} (ha : M L a) (hb : M L b) : M L (oq a b) :=
-  M_iff.mpr (.inr ⟨mem_oq.mpr (.inl rfl), Sym.two ha.sym hb.sym fun g h k => by rw [act_oq, h, k], fun y hy => by
-    rcases mem_oq.mp hy with e | rfl | rfl; exacts [.inl e, .inr (M_tri ha ha), .inr (M_tri ha hb)]⟩)
 
 /-! ### Tuples -/
 theorem V_ne {x : U} (h : x ε V L) : x ≠ emp := fun e => emp_V (e ▸ h)
@@ -1859,11 +1593,6 @@ noncomputable def OV : U := uni (sg emp) (mk fun p => ∃ q, q ε prod om (V L) 
 theorem Dt.OV' : Dt false fun v : ℕ → U => OV (v 0) := by unfold OV; dfn
 macro_rules | `(tactic| dstep) => `(tactic| with_reducible apply Dt.s1 Dt.OV')
 variable {L}
-theorem TT.dom {l i x : U} (h : TT L l) (hi : i ≠ emp) (hx : x ≠ emp) (k : oq i x ε l) : i ε om ∧ x ε V L := by
-  obtain ⟨n, hn, q⟩ := h.2.1
-  rcases q _ k with e | ⟨i', x', a, b, c, e⟩
-  · exact absurd e (oq_ne _ _)
-  · obtain ⟨rfl, rfl⟩ := oq_inj hi hx b (V_ne c) e; exact ⟨om_trn n hn _ a, c⟩
 theorem TT.cases {l p : U} (h : TT L l) (k : p ε l) : p = emp ∨ ∃ i x, i ε om ∧ i ≠ emp ∧ x ε V L ∧ p = oq i x := by
   obtain ⟨n, hn, q⟩ := h.2.1
   exact (q p k).imp id fun ⟨i, x, a, b, c, e⟩ => ⟨i, x, om_trn n hn _ a, b, c, e⟩
@@ -1919,7 +1648,7 @@ theorem TT.fin {l : U} (h : TT L l) : ∃ c, Fs L c ∧ ∀ i x, i ε om → i �
   · rw [mem_sep d2]; exact ⟨fun h => h.2, fun ⟨k, hk⟩ => ⟨((m _ _).mp hk).choose_spec.2.2.1, k, hk⟩⟩
 end ZR
 
-/-! Part 7b. The set X(u) of tuples, records, and the two codes. -/
+/-! Part 9. The set X(u) of tuples, records, and the two codes. -/
 namespace ZR
 universe u
 variable {U : Type u} [ZF U] (L : U)
@@ -1950,8 +1679,6 @@ noncomputable def rcd (l b : U) : U := op (Kr L l) (op (Pr L l l) (op (Qr L l l)
 theorem Dt.rcd' : Dt false fun v : ℕ → U => rcd (v 0) (v 1) (v 2) := by unfold rcd; dfn
 macro_rules | `(tactic| dstep) => `(tactic| with_reducible apply Dt.s3 Dt.rcd')
 variable {L}
-theorem mem_rm {b i x : U} (hi : i ≠ emp) (hx : x ε V L) : oq i x ε rm L b ↔ oq i x ε b ∧ i ≠ u1 := by
-  refine (mem_sep (by unfold Ne u1; dfn)).trans (and_congr_right fun _ => ⟨fun h e => h x hx (by rw [e]), fun h z hz e => h (oq_inj hi (V_ne hx) u1_ne (V_ne hz) e).1⟩)
 theorem mem_Kr {l i c : U} : op i c ε Kr L l ↔ i ε om ∧ i ≠ emp ∧ ∃ x, x ε V L ∧ oq i x ε l ∧ c = co x := by
   refine (mem_sep (by unfold Ne; dfn)).trans ⟨?_, fun ⟨a, b, x, c, d, e⟩ => ⟨by simp [a, e, V_co c], i, x, a, b, c, d, by rw [e]⟩⟩
   rintro ⟨_, i', x, a, b, c, d, e⟩; obtain ⟨rfl, rfl⟩ := op_inj.mp e; exact ⟨a, b, x, c, d, rfl⟩
@@ -2050,7 +1777,6 @@ theorem E1_mk (u b : U) : emp ε E1 L u b := mem_E1.mpr (.inl rfl)
 theorem E2_mk (u b : U) : emp ε E2 L u b := mem_E2.mpr (.inl rfl)
 theorem E1_X {u b l : U} (h : l ε E1 L u b) : l = emp ∨ l ε X L u := by
   rw [E1, mem_uni, mem_sg, mem_sep (by unfold Ne; dfn)] at h; exact h.imp id fun h => h.1
-theorem E2_X {u b l : U} (h : l ε E2 L u b) : l = emp ∨ l ε X L u := (mem_E2.mp h).imp id fun h => h.1
 theorem tu_act {g i x : U} (hi : i ε om) (hx : x ε V L) : act L g (tu i x) = tu i (app g x) := ZR.ext fun z => by
   have e2 : tu i (app g x) = pr emp (act L g (oq i x)) := by rw [act_oqV hi hx]; rfl
   rw [act_set (x := tu i x) (mem_pr.mpr (.inl rfl)), e2, tu]; simp only [mem_pr]
@@ -2083,7 +1809,7 @@ theorem E2_act {u g b : U} (hg : Au L g) (hb : TT L b) : act L g (E2 L u b) = E2
     · rw [← rm_act hg hb, rcd_act hg hT.1, hg.co hz]; exact k
       exact (mem_sep (by unfold Ne u1; dfn)).mpr ⟨hb.1, fun z _ e => oq_ne _ _ e.symm⟩
 
-/-! ### Lemma 2: the first code is injective -/
+/-! ### The first code is injective -/
 theorem nbr (hL : On L) {u y : U} (hu : Sq L u) (hy : y ε V L) (h : Le (sq y) (sh u)) {n : U} (hn : n ε om) :
     ∃ x, x ε V L ∧ Le (sq x) u ∧ nb x = sg y ∧ n ε st x := by
   obtain ⟨w, hw, a, b⟩ := hu.meet hL (V_sq hy) h
@@ -2113,11 +1839,11 @@ theorem E1_inj (hL : On L) {u b b' : U} (hu : Sq L u) (h : b ε X L (sh u)) (h' 
   exact h.1.ext h'.1 fun i y a b c => ⟨one _ _ h.1 h.2 h'.1 e i y a b c, one _ _ h'.1 h'.2 h.1 e.symm i y a b c⟩
 end ZR
 
-/-! Part 7d. Lemma 3 and the bijection between D(u⁻) and the power set of D(u) in M. -/
+/-! Part 10. The second code reaches every symmetric set of tuples. -/
 namespace ZR
 universe u
 variable {U : Type u} [ZF U] {L : U}
-/-- Lemma 3: every finitely supported set of tuples over u is decoded from a tuple over u⁻ -/
+/-- every finitely supported set of tuples over u is decoded from a tuple over u⁻ -/
 theorem E2_onto (hL : On L) {u Y : U} (hu : Sq L u) (hY : emp ε Y) (hX : ∀ l, l ε Y → l = emp ∨ l ε X L u) (hs : Sym L Y) :
     ∃ b, b ε X L (sh u) ∧ E2 L u b = Y := by
   obtain ⟨c, hc, sup⟩ := hs
@@ -2272,13 +1998,16 @@ theorem E2_onto (hL : On L) {u Y : U} (hu : Sq L u) (hY : emp ε Y) (hX : ∀ l,
 
 end ZR
 
-/-! Part 7c. Cantor–Bernstein inside the model, with a symmetry clause. -/
+/-! Part 11. Cantor–Bernstein inside the model, with a symmetry clause. -/
 namespace ZR
 universe u
 variable {U : Type u} [ZF U]
-theorem CBt {A B : U} {f h : U → U} (df : ∀ k, Dt true fun v : ℕ → U => f (v k)) (dh : ∀ k, Dt true fun v : ℕ → U => h (v k))
+/-- the explicit Cantor–Bernstein relation -/
+def CBZ (A B : U) (f h : U → U) (a : U) : Prop := a ε A ∧ ∀ W, ((∀ a, a ε A → (∀ b, b ε B → ¬ h b = a) → a ε W) ∧ ∀ a, a ε A → a ε W → h (f a) ε W) → a ε W
+def CBR (A B : U) (f h : U → U) (a b : U) : Prop := (CBZ A B f h a ∧ b = f a) ∨ (¬ CBZ A B f h a ∧ a = h b)
+theorem CBt0 {A B : U} {f h : U → U} (df : ∀ k, Dt true fun v : ℕ → U => f (v k)) (dh : ∀ k, Dt true fun v : ℕ → U => h (v k))
     (fA : ∀ a, a ε A → f a ε B) (hB : ∀ b, b ε B → h b ε A) (fi : ∀ a a', a ε A → a' ε A → f a = f a' → a = a') (hi : ∀ b b', b ε B → b' ε B → h b = h b' → b = b') :
-    ∃ R : U → U → Prop, (∀ i k, Df true fun v : ℕ → U => R (v i) (v k)) ∧ (∀ a, a ε A → ∃ b, b ε B ∧ R a b) ∧ (∀ b, b ε B → ∃ a, a ε A ∧ R a b) ∧
+    ∃ R : U → U → Prop, (∀ a b, R a b ↔ CBR A B f h a b) ∧ (∀ i k, Df true fun v : ℕ → U => R (v i) (v k)) ∧ (∀ a, a ε A → ∃ b, b ε B ∧ R a b) ∧ (∀ b, b ε B → ∃ a, a ε A ∧ R a b) ∧
       (∀ a a' b b', a ε A → a' ε A → b ε B → b' ε B → R a b → R a' b' → (a = a' ↔ b = b')) ∧
       ∀ s s' : U → U, (∀ k, Dt true fun v : ℕ → U => s (v k)) → (∀ k, Dt true fun v : ℕ → U => s' (v k)) → (∀ x, s (s' x) = x) → (∀ x, s' (s x) = x) →
         (∀ a, a ε A → s a ε A ∧ s' a ε A) → (∀ b, b ε B → s b ε B ∧ s' b ε B) → (∀ a, a ε A → f (s a) = s (f a) ∧ f (s' a) = s' (f a)) →
@@ -2304,7 +2033,7 @@ theorem CBt {A B : U} {f h : U → U} (df : ∀ k, Dt true fun v : ℕ → U => 
   have inv : ∀ a, a ε Z → (∀ b, b ε B → ¬ h b = a) ∨ ∃ a', a' ε Z ∧ a = h (f a') := by
     refine least (P := fun a => (∀ b, b ε B → ¬ h b = a) ∨ ∃ a', a' ε Z ∧ a = h (f a')) ?_ (fun a _ k => .inl k) (fun a ha _ => .inr ⟨a, ha, rfl⟩)
     exact Df.or (Df.all (Df.imp (by dfn) (Df.neg (Df.eq (dh _) (by dfn))))) (Df.ex (Df.and (by dfn) (Df.eq (by dfn) (dhf _))))
-  refine ⟨fun a b => (a ε Z ∧ b = f a) ∨ (¬ a ε Z ∧ a = h b), fun i k => ?_, fun a ha => ?_, fun b hb => ?_, fun a a' b b' ha ha' hb hb' r r' => ?_, ?_⟩
+  refine ⟨fun a b => (a ε Z ∧ b = f a) ∨ (¬ a ε Z ∧ a = h b), fun a b => by rw [CBR, show CBZ A B f h a ↔ a ε Z from (mZ a).symm], fun i k => ?_, fun a ha => ?_, fun b hb => ?_, fun a a' b b' ha ha' hb hb' r r' => ?_, ?_⟩
   · exact Df.or (Df.and (by dfn) (Df.eq (by dfn) (df _))) (Df.and (by dfn) (Df.eq (by dfn) (dh _)))
   · by_cases q : a ε Z
     · exact ⟨f a, fA a ha, .inl ⟨q, rfl⟩⟩
@@ -2342,7 +2071,7 @@ end ZR
 namespace ZR
 universe u
 variable {U : Type u} [ZF U] {L : U}
-/-! ### D(u) and its power set in M -/
+/-! ### D(u) and the set of its symmetric subsets -/
 variable (L)
 noncomputable def D (u : U) : U := mk fun S => S ε pw (uni (sg emp) (X L u)) ∧ emp ε S ∧ Sym L S
 noncomputable def PD (u : U) : U := mk fun T => T ε pw (uni (sg emp) (D L u)) ∧ emp ε T ∧ Sym L T
@@ -2358,7 +2087,6 @@ theorem mem_PD {u T : U} : T ε PD L u ↔ emp ε T ∧ (∀ S, S ε T → S = e
   refine (mem_sep (by dfn)).trans ?_
   rw [mem_pw]; simp only [sb, mem_uni, mem_sg]; tauto
 theorem D_ne {u S : U} (h : S ε D L u) : S ≠ emp := fun e => nmem_emp emp (e ▸ (mem_D.mp h).1)
-theorem PD_ne {u S : U} (h : S ε PD L u) : S ≠ emp := fun e => nmem_emp emp (e ▸ (mem_PD.mp h).1)
 theorem D_act {u S g : U} (hg : Au L g) (h : S ε D L u) : act L g S ε D L u := by
   rw [mem_D] at h ⊢
   refine ⟨act_mark h.1, fun l hl => ?_, h.2.2.act hg⟩
@@ -2381,7 +2109,6 @@ theorem TT.sym {l : U} (h : TT L l) : Sym L l := by
 theorem Sym.map {F : U → U} {b : U} (h : Sym L b) (k : ∀ g, Au L g → ZR.act L g (F b) = F (ZR.act L g b)) : Sym L (F b) := by
   obtain ⟨c, hc, q⟩ := h; exact ⟨c, hc, fun g hg r => by rw [k g hg, q g hg r]⟩
 theorem E1_D {u b : U} (h : TT L b) : E1 L u b ε D L u := mem_D.mpr ⟨E1_mk u b, fun l => E1_X, h.sym.map (F := E1 L u) fun g hg => E1_act hg h⟩
-theorem E2_D {u b : U} (h : TT L b) : E2 L u b ε D L u := mem_D.mpr ⟨E2_mk u b, fun l => E2_X, h.sym.map (F := E2 L u) fun g hg => E2_act hg h⟩
 variable (L)
 noncomputable def upp (u S : U) : U := uni (sg emp) (mk fun z => ∃ b, b ε S ∧ b ≠ emp ∧ z = E1 L u b)
 noncomputable def dnn (u T : U) : U := uni (sg emp) (mk fun b => b ε X L (sh u) ∧ E2 L u b ε T)
@@ -2432,42 +2159,10 @@ theorem dnn_inj (hL : On L) {u S T : U} (hu : Sq L u) (h : S ε PD L u) (k : T �
       have := ((mem_dnn.mp this).resolve_left (X_ne hb)).2
       rwa [eb] at this
   exact sb_ext (one S T h k e) (one T S k h e.symm)
-theorem M_X {u l : U} (h : l ε X L u) : M L l := M_iff.mpr (.inr ⟨(X_TT h).1, (X_TT h).sym, fun p hp => ((X_TT h).cases hp).imp id fun ⟨i, x, a, b, c, e⟩ => by
-  rw [e]; exact M_oq (M_nat a b) (M_iff.mpr (.inl c))⟩)
-theorem M_D {u S : U} (h : S ε D L u) : M L S := M_iff.mpr (.inr ⟨(mem_D.mp h).1, (mem_D.mp h).2.2, fun l hl => ((mem_D.mp h).2.1 l hl).imp id M_X⟩)
-theorem M_PD {u S : U} (h : S ε PD L u) : M L S := M_iff.mpr (.inr ⟨(mem_PD.mp h).1, (mem_PD.mp h).2.2, fun l hl => ((mem_PD.mp h).2.1 l hl).imp id M_D⟩)
 
-/-- Proposition 4: a bijection between D(u⁻) and the power set of D(u), as a member of M -/
-theorem shiftF (hL : On L) {u : U} (hu : Sq L u) : ∃ F, M L F ∧ emp ε F ∧
-    (∀ p, p ε F → p = emp ∨ ∃ a b, a ε D L (sh u) ∧ b ε PD L u ∧ p = oq a b) ∧
-    (∀ a, a ε D L (sh u) → ∃ b, b ε PD L u ∧ oq a b ε F) ∧ (∀ b, b ε PD L u → ∃ a, a ε D L (sh u) ∧ oq a b ε F) ∧
-    ∀ a a' b b', a ε D L (sh u) → a' ε D L (sh u) → b ε PD L u → b' ε PD L u → oq a b ε F → oq a' b' ε F → (a = a' ↔ b = b') := by
-  obtain ⟨R, dR, tot, ont, uni', eqR⟩ := CBt (A := D L (sh u)) (B := PD L u) (f := upp L u) (h := dnn L u) (fun k => by dfn) (fun k => by dfn)
-    (fun a => upp_PD) (fun b => dnn_D) (fun a a' h k => upp_inj hL hu h k) (fun b b' h k => dnn_inj hL hu h k)
-  have dP : D1 fun p : U => ∃ a b, a ε D L (sh u) ∧ b ε PD L u ∧ R a b ∧ p = oq a b :=
-    Df.ex (Df.ex (Df.and (by dfn) (Df.and (by dfn) (Df.and (dR _ _) (by dfn)))))
-  have S : isS fun p => M L p ∧ ∃ a b, a ε D L (sh u) ∧ b ε PD L u ∧ R a b ∧ p = oq a b := by
-    refine isS_sub (mk fun p => ∃ q, q ε prod (D L (sh u)) (PD L u) ∧ p = oq (fst q) (snd q)) ?_ (Df.and (by dfn) dP)
-    rintro p ⟨_, a, b, ha, hb, _, e⟩
-    exact (mem_mk (isS_im _ (by dfn))).mpr ⟨op a b, by simp [ha, hb], by simpa using e⟩
-  obtain ⟨F, hF, eF, mF⟩ := mkM S Fs.emp (fun g hg _ p _ hp => by
-    obtain ⟨a, b, ha, hb, r, rfl⟩ := hp
-    refine ⟨act L g a, act L g b, D_act hg ha, PD_act hg hb, ?_, act_oq g a b⟩
-    exact eqR (act L g) (act L (iv g)) (fun k => by dfn) (fun k => by dfn) (act_ri hg) (act_li hg) (fun a h => ⟨D_act hg h, D_act hg.iv h⟩)
-      (fun b h => ⟨PD_act hg h, PD_act hg.iv h⟩) (fun a h => ⟨(upp_act hg h).symm, (upp_act hg.iv h).symm⟩) (fun b h => ⟨(dnn_act hg h).symm, (dnn_act hg.iv h).symm⟩) a b ha hb r)
-  have mR : ∀ a b, a ε D L (sh u) → b ε PD L u → (oq a b ε F ↔ R a b) := fun a b ha hb => by
-    rw [mF]; constructor
-    · rintro (e | ⟨_, a', b', ha', hb', r, e⟩)
-      · exact absurd e (oq_ne _ _)
-      · obtain ⟨rfl, rfl⟩ := oq_inj (D_ne ha) (PD_ne hb) (D_ne ha') (PD_ne hb') e; exact r
-    · exact fun r => .inr ⟨M_oq (M_D ha) (M_PD hb), a, b, ha, hb, r, rfl⟩
-  refine ⟨F, hF, eF, fun p hp => ((mF p).mp hp).imp id fun ⟨_, a, b, ha, hb, _, e⟩ => ⟨a, b, ha, hb, e⟩, fun a ha => ?_, fun b hb => ?_, fun a a' b b' ha ha' hb hb' r r' => ?_⟩
-  · obtain ⟨b, hb, r⟩ := tot a ha; exact ⟨b, hb, (mR a b ha hb).mpr r⟩
-  · obtain ⟨a, ha, r⟩ := ont b hb; exact ⟨a, ha, (mR a b ha hb).mpr r⟩
-  · exact uni' a a' b b' ha ha' hb hb' ((mR a b ha hb).mp r) ((mR a' b' ha' hb').mp r')
 end ZR
 
-/-! Part 8. Step 1: the critical sequence of a nontrivial elementary embedding. -/
+/-! Part 12. The critical sequence of a nontrivial elementary embedding. -/
 namespace ZR
 universe u
 section
@@ -2503,7 +2198,6 @@ theorem j_eq {x y : U} : x = y ↔ j x = j y := el (P := fun v => v 0 = v 1) (by
 theorem j_On {x : U} : On x ↔ On (j x) := el (P := fun v => On (v 0)) (by dfn) (fun _ => x)
 theorem j_rk (x : U) : j (rk x) = rk (j x) := jt (t := fun v => rk (v 0)) (by dfn) (fun _ => x)
 theorem j_emp : j (emp : U) = emp := jt (t := fun _ => emp) (by dfn) (fun _ => emp)
-theorem j_om : j (om : U) = om := jt (t := fun _ => om) (by dfn) (fun _ => emp)
 theorem j_su (x : U) : j (su x) = su (j x) := jt (t := fun v => su (v 0)) (by dfn) (fun _ => x)
 theorem j_app (f x : U) : j (app f x) = app (j f) (j x) := jt (t := fun v => app (v 0) (v 1)) (by dfn) (cons f fun _ => x)
 theorem j_nat {n : U} (h : n ε om) : j n = n := om_ind (P := fun n => j n = n) (by dfn) j_emp (fun n _ e => by rw [j_su, e]) n h
@@ -2549,7 +2243,6 @@ theorem cr_step {n : U} (h : On (cr k n) ∧ cr k n ε j (cr k n)) : cr k (su n)
     · rintro (a | ⟨m, a | rfl, b⟩); exacts [.inl (.inl a), .inl (.inr ⟨m, a, b⟩), .inr b]
     · rintro ((a | ⟨m, a, b⟩) | b); exacts [.inl a, .inr ⟨m, .inl a, b⟩, .inr ⟨n, .inr rfl, b⟩]
   rw [this]; exact ⟨fun q => q.elim ((j_On.mp h.1).1 _ h.2 z) id, .inr⟩
-theorem cr_Df : Dt true fun v : ℕ → U => cr k (v 0) := cr_D k
 theorem cr_inc : ∀ n, n ε om → On (cr k n) ∧ cr k n ε j (cr k n) := by
   have d : Dt true fun v : ℕ → U => cr k (v 0) := cr_D k
   refine om_ind (P := fun n => On (cr k n) ∧ cr k n ε j (cr k n)) (Df.and (Df.s1 Df.On' d) (Df.mem d (Dt.ap d))) ?_ fun n hn h => ?_
@@ -2590,315 +2283,9 @@ theorem step1 : ∃ L s : U, On L ∧ Sq L s ∧ j L = L ∧ j s = sh s := by
 end
 end ZR
 
-/-! Part 6. The permutation model satisfies ZF with atoms. -/
+/-! Checks on the definitions of NF and of stratified formulas. -/
 namespace ZR
 universe u
-variable {U : Type u} [ZF U]
-abbrev MT (L : U) : Type u := {x : U // M L x}
-instance (L : U) : LS (MT L) where
-  E x y := x.1 ε y.1 ∧ emp ε y.1
-  At x := x.1 ε V L
-  j x := x
-variable {L : U}
-theorem mE {x y : MT L} : x ε y ↔ x.1 ε y.1 ∧ emp ε y.1 := Iff.rfl
-theorem mA {x : MT L} : At x ↔ x.1 ε V L := Iff.rfl
-theorem mS {x : MT L} (h : emp ε x.1) : ¬ At x := fun k => V_mark k h
-/-- truth of a formula in M, written in the language of the universe -/
-def tv (v : ℕ → U) : Tm → U | .v n => v n | _ => v 0
-def SU (L : U) : Fm → (ℕ → U) → Prop
-  | .mem s t, v => tv v s ε tv v t ∧ emp ε tv v t | .eq s t, v => tv v s = tv v t | .at t, v => tv v t ε V L
-  | .neg f, v => ¬ SU L f v | .and f g, v => SU L f v ∧ SU L g v | .all f, v => ∀ x, M L x → SU L f (cons x v)
-theorem sat_SU : ∀ (f : Fm), f.pure → ∀ w (v : ℕ → MT L), Sat w f v ↔ SU L f (fun n => (v n).1)
-  | .mem (.v i) (.v k), _, _, _ => Iff.rfl
-  | .eq (.v i) (.v k), _, _, _ => Subtype.ext_iff
-  | .at (.v i), _, _, _ => Iff.rfl
-  | .neg f, p, w, v => not_congr (sat_SU f p w v)
-  | .and f g, p, w, v => and_congr (sat_SU f p.1 w v) (sat_SU g p.2 w v)
-  | .all f, p, w, v => by
-      have e : ∀ x : MT L, (fun n => (cons x v n).1) = cons x.1 fun n => (v n).1 := fun x => by funext n; cases n <;> rfl
-      exact ⟨fun h x hx => by have := (sat_SU f p w _).mp (h ⟨x, hx⟩); rwa [e] at this, fun h x => (sat_SU f p w _).mpr (by rw [e]; exact h x.1 x.2)⟩
-theorem SU_D : ∀ f : Fm, Df false fun v : ℕ → U => SU (v 0) f (fun n => v (n+1)) := by
-  have T : ∀ t : Tm, Dt false fun v : ℕ → U => tv (fun n => v (n+1)) t := by intro t; cases t <;> exact Dt.var _
-  intro f; induction f with
-  | mem s t => exact Df.and (Df.mem (T s) (T t)) (Df.mem Dt.emp' (T t))
-  | eq s t => exact Df.eq (T s) (T t)
-  | «at» t => exact Df.mem (T t) (Dt.s1 Dt.V' (Dt.var 0))
-  | neg f ih => exact ih.neg
-  | and f g ih ih' => exact ih.and ih'
-  | all f ih =>
-    refine Df.all (Df.imp (by dfn) ?_)
-    refine (ih.ren fun | 0 => 1 | 1 => 0 | n+2 => n+2).congr fun v => ?_
-    have : (cons (v 0) fun n => v (n+1+1)) = fun n => v (match n+1 with | 0 => 1 | 1 => 0 | n+2 => n+2) := by funext n; cases n <;> rfl
-    rw [show (cons (v 0) fun n => (fun n => v (n+1)) (n+1)) = _ from this]
-/-- the predicate x ↦ SU f (x, parameters) is definable -/
-theorem SU_D1 (f : Fm) (v : ℕ → U) {b : ℕ} : Df true fun x : ℕ → U => SU L f (cons (x b) v) := by
-  refine ((SU_D f).mono.sub (fun | 0 => fun _ => L | 1 => fun x => x b | n+2 => fun _ => v n) ?_).congr fun x => ?_
-  · intro n; match n with | 0 => exact Dt.const _ | 1 => exact Dt.var _ | n+2 => exact Dt.const _
-  · have : cons (x b) v = fun n => (match n+1 with | 0 => fun _ => L | 1 => fun x => x b | n+2 => fun _ => v n : (ℕ → U) → U) x := by funext n; cases n <;> rfl
-    rw [this]
-theorem SU_D2 (f : Fm) (v : ℕ → U) {b c : ℕ} : Df true fun x : ℕ → U => SU L f (cons (x b) (cons (x c) v)) := by
-  refine ((SU_D f).mono.sub (fun | 0 => fun _ => L | 1 => fun x => x b | 2 => fun x => x c | n+3 => fun _ => v n) ?_).congr fun x => ?_
-  · intro n; match n with | 0 => exact Dt.const _ | 1 => exact Dt.var _ | 2 => exact Dt.var _ | n+3 => exact Dt.const _
-  · have : cons (x b) (cons (x c) v) = fun n => (match n+1 with | 0 => fun _ => L | 1 => fun x => x b | 2 => fun x => x c | n+3 => fun _ => v n : (ℕ → U) → U) x := by
-      funext n; match n with | 0 => rfl | 1 => rfl | n+2 => rfl
-    rw [this]
-theorem SU_act {g : U} (h : Au L g) : ∀ (f : Fm) (v : ℕ → U), SU L f (fun n => act L g (v n)) ↔ SU L f v := by
-  have T : ∀ (v : ℕ → U) t, tv (fun n => act L g (v n)) t = act L g (tv v t) := by intro v t; cases t <;> rfl
-  intro f; induction f with
-  | mem s t => intro v; simp only [SU, T, act_isM h]; exact and_congr_left fun k => act_mem h k
-  | eq s t => intro v; simp only [SU, T, act_inj h]
-  | «at» t => intro v; simp only [SU, T, act_inV h]
-  | neg f ih => intro v; exact not_congr (ih v)
-  | and f f' ih ih' => intro v; exact and_congr (ih v) (ih' v)
-  | all f ih =>
-    intro v
-    have e : ∀ x, (fun n => act L g (cons x v n)) = cons (act L g x) fun n => act L g (v n) := fun x => by funext n; cases n <;> rfl
-    constructor
-    · intro k x hx; rw [← ih, e]; exact k _ (hx.act h)
-    · intro k x hx; have := (ih _).mpr (k _ (hx.act h.iv)); rwa [e, act_ri h] at this
-theorem SU_fin : ∀ f : Fm, ∃ K, ∀ v v' : ℕ → U, (∀ n < K, v n = v' n) → (SU L f v ↔ SU L f v') := by
-  have T : ∀ t : Tm, ∃ K, ∀ v v' : ℕ → U, (∀ n < K, v n = v' n) → tv v t = tv v' t := fun t => match t with
-    | .v n => ⟨n+1, fun v v' h => h n (by omega)⟩ | .p n => ⟨1, fun v v' h => h 0 (by omega)⟩ | .a t => ⟨1, fun v v' h => h 0 (by omega)⟩
-  intro f; induction f with
-  | mem s t => obtain ⟨K, h⟩ := T s; obtain ⟨K', h'⟩ := T t
-               exact ⟨K+K', fun v v' e => by simp only [SU]; rw [h v v' fun n q => e n (by omega), h' v v' fun n q => e n (by omega)]⟩
-  | eq s t => obtain ⟨K, h⟩ := T s; obtain ⟨K', h'⟩ := T t
-              exact ⟨K+K', fun v v' e => by simp only [SU]; rw [h v v' fun n q => e n (by omega), h' v v' fun n q => e n (by omega)]⟩
-  | «at» t => obtain ⟨K, h⟩ := T t; exact ⟨K, fun v v' e => by simp only [SU]; rw [h v v' e]⟩
-  | neg f ih => obtain ⟨K, h⟩ := ih; exact ⟨K, fun v v' e => not_congr (h v v' e)⟩
-  | and f g ih ih' => obtain ⟨K, h⟩ := ih; obtain ⟨K', h'⟩ := ih'
-                      exact ⟨K+K', fun v v' e => and_congr (h v v' fun n q => e n (by omega)) (h' v v' fun n q => e n (by omega))⟩
-  | all f ih => obtain ⟨K, h⟩ := ih
-                exact ⟨K, fun v v' e => forall_congr' fun x => imp_congr_right fun _ => h _ _ fun n q => by cases n with | zero => rfl | succ n => exact e n (by omega)⟩
-/-- a common support for finitely many members of M -/
-theorem supp (v : ℕ → MT L) : ∀ K : ℕ, ∃ c, Fs L c ∧ ∀ g, Au L g → Fx g c → ∀ n < K, act L g (v n).1 = (v n).1
-  | 0 => ⟨emp, Fs.emp, by simp⟩
-  | K+1 => by
-    obtain ⟨c, hc, h⟩ := supp v K; obtain ⟨d, hd, k⟩ := (v K).2.sym
-    refine ⟨uni c d, hc.uni hd, fun g hg q n hn => ?_⟩
-    rcases Nat.lt_succ_iff_lt_or_eq.mp hn with hn | rfl
-    · exact h g hg (fun y hy => q y (by simp [hy])) n hn
-    · exact k g hg fun y hy => q y (by simp [hy])
-/-- a set of members of M given by a formula with parameters in M -/
-theorem mkF (f : Fm) (v : ℕ → MT L) (S : isS fun x => M L x ∧ SU L f (cons x fun n => (v n).1)) :
-    ∃ m : MT L, emp ε m.1 ∧ ∀ x : MT L, x ε m ↔ SU L f (cons x.1 fun n => (v n).1) := by
-  obtain ⟨K, hK⟩ := SU_fin (L := L) f
-  obtain ⟨c, hc, h⟩ := supp v K
-  obtain ⟨m, a, b, e⟩ := mkM S hc fun g hg k x hx p => by
-    have := (SU_act hg f _).mpr p
-    refine (hK _ _ fun n hn => ?_).mp this
-    cases n with | zero => rfl | succ n => exact h g hg k n (by omega)
-  exact ⟨⟨m, a⟩, b, fun x => ⟨fun k => (((e x.1).mp k.1).resolve_left x.2.ne).2, fun k => ⟨(e x.1).mpr (.inr ⟨x.2, k⟩), b⟩⟩⟩
-theorem memM {x : U} {a : MT L} (h : x ε a.1) (k : emp ε a.1) (n : x ≠ emp) : ∃ y : MT L, y.1 = x ∧ y ε a := ⟨⟨x, a.2.mem k h n⟩, rfl, h, k⟩
-theorem M_ZFA [LSN : Nonempty (MT L)] : ZFA (MT L) where
-  atom a x h k := V_mark h k.2
-  ext a b ha hb h := by
-    have ha := a.2.set ha; have hb := b.2.set hb
-    refine Subtype.ext (ZR.ext fun x => ?_)
-    by_cases e : x = emp
-    · subst e; exact iff_of_true ha hb
-    · constructor
-      · intro k; obtain ⟨y, rfl, q⟩ := memM k ha e; exact ((h y).mp q).1
-      · intro k; obtain ⟨y, rfl, q⟩ := memM k hb e; exact ((h y).mpr q).1
-  found a x h := by
-    have d : D1 fun y : U => y ≠ emp := by unfold Ne; dfn
-    obtain ⟨y, hy, k⟩ := ZF.found (mk fun y => y ε a.1 ∧ y ≠ emp) x.1 ((mem_sep d).mpr ⟨h.1, x.2.ne⟩)
-    rw [mem_sep d] at hy
-    exact ⟨⟨y, a.2.mem h.2 hy.1 hy.2⟩, ⟨hy.1, h.2⟩, fun z hz q => k z.1 hz.1 ((mem_sep d).mpr ⟨q.1, z.2.ne⟩)⟩
-  pair a b := by
-    obtain ⟨m, h, k⟩ := mkF (.or (.e 0 1) (.e 0 2)) (cons a fun _ => b) (isS_sub (pr a.1 b.1) (fun x h => by
-      have := h.2; simp only [Fm.or, SU, tv, cons] at this; rw [mem_pr]; tauto) (Df.and (by dfn) (SU_D1 _ _)))
-    refine ⟨m, mS h, fun x => (k x).trans ?_⟩
-    rw [Subtype.ext_iff, Subtype.ext_iff]; simp only [Fm.or, SU, tv, cons]; tauto
-  union a := by
-    obtain ⟨m, h, k⟩ := mkF (.ex (.and (.m 0 2) (.m 1 0))) (fun _ => a) (isS_sub (un a.1) (fun x h => by
-      have := h.2; simp only [Fm.ex, SU, tv, cons, not_forall, not_not] at this
-      obtain ⟨y, _, p, q⟩ := this; exact mem_un.mpr ⟨y, p.1, q.1⟩) (Df.and (by dfn) (SU_D1 _ _)))
-    refine ⟨m, mS h, fun x => (k x).trans ?_⟩
-    simp only [Fm.ex, SU, tv, cons, not_forall, not_not]
-    exact ⟨fun ⟨y, hy, p⟩ => ⟨⟨y, hy⟩, p⟩, fun ⟨y, p⟩ => ⟨y.1, y.2, p⟩⟩
-  power a := by
-    obtain ⟨m, h, k⟩ := mkF (.and (.neg (.at' 0)) (.all (.imp (.m 0 1) (.m 0 2)))) (fun _ => a) (isS_sub (pw (uni (sg emp) a.1)) (fun x h => by
-      have := h.2; simp only [Fm.imp, SU, tv, cons] at this
-      rw [mem_pw]; intro y hy; rw [mem_uni, mem_sg]
-      by_cases e : y = emp; · exact .inl e
-      have q := this.2 y (h.1.mem (h.1.set this.1) hy e)
-      have := h.1.set this.1; tauto) (Df.and (by dfn) (SU_D1 _ _)))
-    refine ⟨m, mS h, fun x => (k x).trans ?_⟩
-    simp only [Fm.imp, SU, tv, cons]
-    refine and_congr Iff.rfl ⟨fun h y => ?_, fun h y hy => ?_⟩
-    · have := h y.1 y.2; simp only [mE]; tauto
-    · have := h ⟨y, hy⟩; simp only [mE] at this; tauto
-  inf := by
-    have ho : M L om := M_iff.mpr (.inr ⟨zero_om, ⟨emp, Fs.emp, fun g _ _ => ZR.ext fun z => by
-      rw [act_set zero_om]; exact ⟨fun ⟨t, ht, e⟩ => by rw [e, act_nat ht]; exact ht, fun h => ⟨z, h, (act_nat h).symm⟩⟩⟩,
-      fun y hy => by by_cases e : y = emp; exacts [.inl e, .inr (M_nat hy e)]⟩)
-    refine ⟨⟨om, ho⟩, ⟨⟨su emp, M_nat (su_om zero_om) (su_ne _)⟩, ⟨su_om zero_om, zero_om⟩, mS (by simp), fun x h => ?_⟩, fun x hx => ?_⟩
-    · have := h.1; simp only [mem_su, nmem_emp, false_or] at this; exact x.2.ne this
-    · refine ⟨⟨su x.1, M_nat (su_om hx.1) (su_ne _)⟩, ⟨su_om hx.1, zero_om⟩, mS (zero_su hx.1), fun z => ?_⟩
-      have h0 : emp ε x.1 := by
-        obtain ⟨m, hm, e⟩ := (om_cases hx.1).resolve_left x.2.ne; rw [e]; exact zero_su hm
-      show (z.1 ε su x.1 ∧ emp ε su x.1) ↔ (z.1 ε x.1 ∧ emp ε x.1) ∨ z = x
-      rw [mem_su, mem_su, Subtype.ext_iff]; tauto
-  sep f p w v a := by
-    -- the parameters are a, v 0, v 1, ...
-    let f' : Fm := .and (.m 0 1) (f.ren (fun | 0 => 0 | n+1 => n+2) id)
-    have q : ∀ x : MT L, SU L f' (cons x.1 fun n => (cons a v n).1) ↔ x ε a ∧ Sat w f (cons x v) := fun x => by
-      have e : (cons x.1 fun n => (cons a v n).1) = fun n => (cons x (cons a v) n).1 := by funext n; cases n <;> rfl
-      rw [e, ← sat_SU f' ⟨⟨trivial, trivial⟩, f.ren_pure _ _ p⟩ w]
-      refine and_congr Iff.rfl ?_
-      rw [sat_ren]
-      have : (fun n => cons x (cons a v) (match n with | 0 => 0 | n+1 => n+2)) = cons x v := by funext n; cases n <;> rfl
-      rw [this]; rfl
-    obtain ⟨m, h, k⟩ := mkF f' (cons a v) (isS_sub a.1 (fun x h => ((q ⟨x, h.1⟩).mp h.2).1.1) (Df.and (by dfn) (SU_D1 _ _)))
-    exact ⟨m, mS h, fun x => (k x).trans (q x)⟩
-  repl f p w v a hu := by
-    let f1 : Fm := f.ren (fun | 0 => 0 | 1 => 1 | n+2 => n+3) id
-    let f' : Fm := .ex (.and (.m 0 2) (f.ren (fun | 0 => 1 | 1 => 0 | n+2 => n+3) id))
-    have q : ∀ y : MT L, SU L f' (cons y.1 fun n => (cons a v n).1) ↔ ∃ x, x ε a ∧ Sat w f (cons y (cons x v)) := fun y => by
-      have e : (cons y.1 fun n => (cons a v n).1) = fun n => (cons y (cons a v) n).1 := by funext n; cases n <;> rfl
-      have pf : f'.pure := ⟨⟨trivial, trivial⟩, f.ren_pure _ _ p⟩
-      rw [e, ← sat_SU f' pf w, sat_ex]
-      refine exists_congr fun x => and_congr Iff.rfl ?_
-      rw [sat_ren]
-      have : (fun n => cons x (cons y (cons a v)) (match n with | 0 => 1 | 1 => 0 | n+2 => n+3)) = cons y (cons x v) := by
-        funext n; match n with | 0 => rfl | 1 => rfl | n+2 => rfl
-      rw [this]; rfl
-    by_cases ha : emp ε a.1
-    rotate_left
-    · obtain ⟨c⟩ := LSN; exact ⟨c, fun x hx => absurd hx.2 ha⟩
-    have key : ∀ x y : MT L, SU L f (cons y.1 (cons x.1 fun n => (v n).1)) ↔ Sat w f (cons y (cons x v)) := fun x y => by
-      rw [sat_SU f p w]
-      have : (fun n => (cons y (cons x v) n).1) = cons y.1 (cons x.1 fun n => (v n).1) := by funext n; match n with | 0 => rfl | 1 => rfl | n+2 => rfl
-      rw [this]
-    have d0 : D1 fun y : U => y ≠ emp := by unfold Ne; dfn
-    have S := isS_rep (mk fun x => x ε a.1 ∧ x ≠ emp) (R := fun y x => M L y ∧ SU L f (cons y (cons x fun n => (v n).1)))
-      (Df.and (by dfn) (SU_D2 _ _)) fun x hx => by
-        rw [mem_sep d0] at hx
-        obtain ⟨y, hy, u⟩ := hu ⟨x, a.2.mem ha hx.1 hx.2⟩ ⟨hx.1, ha⟩
-        exact ⟨y.1, ⟨y.2, (key _ _).mpr hy⟩, fun z hz => congrArg Subtype.val (u ⟨z, hz.1⟩ ((key ⟨x, _⟩ ⟨z, hz.1⟩).mp hz.2))⟩
-    have S2 : isS fun y => M L y ∧ SU L f' (cons y fun n => (cons a v n).1) := by
-      obtain ⟨b, hb⟩ := S
-      refine ⟨b, fun y => (hb y).trans ⟨fun ⟨x, hx, hy, k⟩ => ?_, fun ⟨hy, k⟩ => ?_⟩⟩
-      · rw [mem_sep d0] at hx
-        exact ⟨hy, (q ⟨y, hy⟩).mpr ⟨⟨x, a.2.mem ha hx.1 hx.2⟩, ⟨hx.1, ha⟩, (key _ ⟨y, hy⟩).mp k⟩⟩
-      · obtain ⟨x, hx, k⟩ := (q ⟨y, hy⟩).mp k
-        exact ⟨x.1, (mem_sep d0).mpr ⟨hx.1, x.2.ne⟩, hy, (key x ⟨y, hy⟩).mpr k⟩
-    obtain ⟨m, h, k⟩ := mkF f' (cons a v) S2
-    refine ⟨m, fun x hx => ?_⟩
-    obtain ⟨y, hy, _⟩ := hu x hx
-    exact ⟨y, (k y).mpr ((q y).mpr ⟨x, hx, hy⟩), hy⟩
-end ZR
-
-/-! Part 10. Assembly. -/
-namespace ZR
-universe u
-section
-variable {U : Type u} [ZF U] {L : U}
-/-- D(u), with the set marker, is a member of M -/
-noncomputable def DD (L u : U) : U := uni (sg emp) (D L u)
-theorem Dt.DD' : Dt false fun v : ℕ → U => DD (v 0) (v 1) := by unfold DD; dfn
-macro_rules | `(tactic| dstep) => `(tactic| with_reducible apply Dt.s2 Dt.DD')
-theorem mem_DD {u x : U} : x ε DD L u ↔ x = emp ∨ x ε D L u := by rw [DD, mem_uni, mem_sg]
-theorem DD_mk (u : U) : emp ε DD L u := mem_DD.mpr (.inl rfl)
-theorem M_DD (u : U) : M L (DD L u) := by
-  refine M_iff.mpr (.inr ⟨DD_mk u, ⟨emp, Fs.emp, fun g hg _ => ?_⟩, fun y hy => (mem_DD.mp hy).imp id M_D⟩)
-  exact eqv (F := fun _ => DD L u) (T := fun _ => True) (fun _ => DD_mk u) (fun _ _ _ _ => trivial) (fun g _ l hg _ hl => by
-    rcases mem_DD.mp hl with rfl | h
-    · rw [act_emp]; exact DD_mk u
-    · exact mem_DD.mpr (.inr (D_act hg h))) (b := emp) hg trivial
-theorem mp_tri {a b : U} (ha : M L a) (hb : M L b) : IsPr (⟨tri a b, M_tri ha hb⟩ : MT L) ⟨a, ha⟩ ⟨b, hb⟩ := by
-  have e : emp ε tri a b := mem_tri.mpr (.inl rfl)
-  refine ⟨mS e, fun x => ?_⟩
-  rw [mE, Subtype.ext_iff, Subtype.ext_iff]
-  exact ⟨fun h => (mem_tri.mp h.1).resolve_left x.2.ne, fun h => ⟨mem_tri.mpr (.inr h), e⟩⟩
-/-- pairs are determined by their members -/
-theorem pr_the {c c' a b : MT L} (h : IsPr c a b) (k : IsPr c' a b) : c = c' :=
-  haveI : Nonempty (MT L) := ⟨c⟩
-  M_ZFA.ext c c' h.1 k.1 fun x => (h.2 x).trans (k.2 x).symm
-theorem mp_oq {a b : U} (ha : M L a) (hb : M L b) : IsOp (⟨oq a b, M_oq ha hb⟩ : MT L) ⟨a, ha⟩ ⟨b, hb⟩ := by
-  have e : emp ε oq a b := mem_oq.mpr (.inl rfl)
-  refine ⟨mS e, fun x => ?_⟩
-  rw [mE]
-  constructor
-  · intro h
-    rcases (mem_oq.mp h.1).resolve_left x.2.ne with q | q
-    · left; have : x = ⟨tri a a, M_tri ha ha⟩ := Subtype.ext q
-      rw [this]; exact mp_tri ha ha
-    · right; have : x = ⟨tri a b, M_tri ha hb⟩ := Subtype.ext q
-      rw [this]; exact mp_tri ha hb
-  · rintro (h | h)
-    · rw [pr_the h (mp_tri ha ha)]; exact ⟨mem_oq.mpr (.inr (.inl rfl)), e⟩
-    · rw [pr_the h (mp_tri ha hb)]; exact ⟨mem_oq.mpr (.inr (.inr rfl)), e⟩
-theorem op_the {p p' a b : MT L} (h : IsOp p a b) (k : IsOp p' a b) : p = p' :=
-  haveI : Nonempty (MT L) := ⟨p⟩
-  M_ZFA.ext p p' h.1 k.1 fun x => (h.2 x).trans (k.2 x).symm
-/-- Proposition 4, read inside M -/
-theorem shiftM (hL : On L) {u : U} (hu : Sq L u) : ∃ F : MT L, Shift (⟨DD L u, M_DD u⟩ : MT L) ⟨DD L (sh u), M_DD _⟩ F := by
-  obtain ⟨F, hF, eF, sF, tot, ont, inj⟩ := shiftF hL hu
-  have inD : ∀ {u : U} {x : MT L}, x ε (⟨DD L u, M_DD u⟩ : MT L) ↔ x.1 ε D L u := fun {u x} =>
-    ⟨fun h => (mem_DD.mp h.1).resolve_left x.2.ne, fun h => ⟨mem_DD.mpr (.inr h), DD_mk u⟩⟩
-  have sbD : ∀ {b : MT L}, Sub b (⟨DD L u, M_DD u⟩ : MT L) ↔ b.1 ε PD L u := fun {b} => by
-    constructor
-    · intro h
-      have e := b.2.set h.1
-      refine mem_PD.mpr ⟨e, fun S hS => ?_, b.2.sym⟩
-      by_cases q : S = emp
-      · exact .inl q
-      · obtain ⟨y, rfl, hy⟩ := memM hS e q; exact .inr (inD.mp (h.2 y hy))
-    · intro h
-      have h' := mem_PD.mp h
-      exact ⟨mS h'.1, fun y hy => inD.mpr ((h'.2.1 _ hy.1).resolve_left y.2.ne)⟩
-  have rel : ∀ {a b : MT L}, (∃ p, p ε (⟨F, hF⟩ : MT L) ∧ IsOp p a b) ↔ oq a.1 b.1 ε F := fun {a b} => by
-    constructor
-    · rintro ⟨p, hp, h⟩; have := op_the h (mp_oq a.2 b.2); rw [this] at hp; exact hp.1
-    · exact fun h => ⟨⟨oq a.1 b.1, M_oq a.2 b.2⟩, ⟨h, eF⟩, mp_oq a.2 b.2⟩
-  refine ⟨⟨F, hF⟩, mS (DD_mk u), fun p hp => ?_, fun a ha => ?_, fun b hb => ?_, fun a a' b b' ha ha' hb hb' r r' => ?_⟩
-  · obtain ⟨a, b, ha, hb, e⟩ := (sF p.1 hp.1).resolve_left p.2.ne
-    refine ⟨⟨a, M_D ha⟩, ⟨b, M_PD hb⟩, inD.mpr ha, sbD.mpr hb, ?_⟩
-    have : p = ⟨oq a b, M_oq (M_D ha) (M_PD hb)⟩ := Subtype.ext e
-    rw [this]; exact mp_oq _ _
-  · obtain ⟨b, hb, h⟩ := tot a.1 (inD.mp ha)
-    exact ⟨⟨b, M_PD hb⟩, sbD.mpr hb, rel.mpr h⟩
-  · obtain ⟨a, ha, h⟩ := ont b.1 (sbD.mp hb)
-    exact ⟨⟨a, M_D ha⟩, inD.mpr ha, rel.mpr h⟩
-  · rw [Subtype.ext_iff, Subtype.ext_iff]
-    exact inj _ _ _ _ (inD.mp ha) (inD.mp ha') (sbD.mp hb) (sbD.mp hb') (rel.mp r) (rel.mp r')
-end
-section
-variable {U : Type u} [ZFR U]
-theorem M_j {L : U} (hL : j L = L) {x : U} (h : M L x) : M L (j x) := by
-  have := (el (P := fun v : ℕ → U => M (v 0) (v 1)) (by dfn) (cons L fun _ => x)).mp h
-  have q : M (j L) (j x) := this
-  rwa [hL] at q
-/-- the embedding, restricted to the permutation model -/
-def Jm {L : U} (hL : j L = L) (x : MT L) : MT L := ⟨j x.1, M_j hL x.2⟩
-theorem Jm_elt {L : U} (hL : j L = L) : Elt (Jm hL) := by
-  intro f p w v
-  rw [sat_SU f p, sat_SU f p]
-  have := el (SU_D (U := U) f) (cons L fun n => (v n).1)
-  have q : SU L f (fun n => (v n).1) ↔ SU (j L) f (fun n => j (v n).1) := this
-  rw [hL] at q; exact q
-theorem j_DD (L u : U) : j (DD L u) = DD (j L) (j u) := jt (t := fun v => DD (v 0) (v 1)) (by dfn) (cons L fun _ => u)
-/-- **Theorem A.** Every model of ZFR yields a model of ZF with atoms that has an (external)
-automorphism J preserving all formulas, and a set X with a bijection in the model from J(X) onto the power set of X. -/
-theorem zfa_with_shift (U : Type u) [ZFR U] : ∃ (N : Type u) (_ : LS N) (X F : N), ZFA N ∧ Function.Bijective (j : N → N) ∧ Elt (j : N → N) ∧ Shift X (j X) F := by
-  obtain ⟨L, s, oL, hs, hL, e⟩ := step1 (U := U)
-  obtain ⟨F, hF⟩ := shiftM oL hs
-  haveI : Nonempty (MT L) := ⟨F⟩
-  have hJ := Jm_elt hL
-  have q : (⟨DD L (sh s), M_DD _⟩ : MT L) = Jm hL ⟨DD L s, M_DD s⟩ := Subtype.ext (by show _ = j (DD L s); rw [j_DD, hL, e])
-  rw [q] at hF
-  exact ⟨Lim hJ, inferInstance, _, _, Lim.zfa hJ (fun _ => F) M_ZFA, Lim.bij hJ, Lim.elt hJ, Lim.shift hJ hF⟩
-end
-/-- **Theorem B.** A model of ZFA with an elementary automorphism J and a bijection from J(X) onto the power set of X yields a model of NF. -/
-theorem nf_of_zfa {N : Type u} [LS N] (hN : ZFA N) (hB : Function.Bijective (j : N → N)) (hE : Elt (j : N → N)) {X F : N} (h : Shift X (j X) F) :
-    ∃ (M : Type u) (E : M → M → Prop), NFdef.NF E := ⟨_, _, boffa hN hE hB h⟩
-/-- **Main theorem.** Every model of ZFR yields a model of NF. -/
-theorem nf_of_zfr (U : Type u) [ZFR U] : ∃ (M : Type u) (E : M → M → Prop), NFdef.NF E := by
-  obtain ⟨N, _, X, F, a, b, c, d⟩ := zfa_with_shift U
-  exact nf_of_zfa a b c d
-/-! ### Checks on the definitions -/
 theorem nf_not_empty (E : PEmpty.{u+1} → PEmpty.{u+1} → Prop) : ¬ NFdef.NF E := fun h => h.1.elim fun x => nomatch x
 theorem nf_not_one (E : PUnit.{u+1} → PUnit.{u+1} → Prop) : ¬ NFdef.NF E := fun h => by
   obtain ⟨y, hy⟩ := h.2.2 (.eq 0 0) (fun _ => 0) rfl (fun _ => ⟨⟩) 0
@@ -2907,13 +2294,266 @@ theorem nf_not_one (E : PUnit.{u+1} → PUnit.{u+1} → Prop) : ¬ NFdef.NF E :=
 theorem russell_not_strat (ty : ℕ → ℕ) : ¬ NFdef.Strat ty (.neg (.mem 0 0)) := by simp [NFdef.Strat]
 end ZR
 
+/-! Part 13. The direct route: from ZFR to NF through the levels D(s), D(s⁻), D(s⁻⁻), .... -/
+namespace ZR
+universe u
+section
+variable {U : Type u} [ZF U]
+/-- the bijection P(u) from D(u⁻) to the power set of D(u), as a relation defined from L and u -/
+def PP (L u a b : U) : Prop := CBR (D L (sh u)) (PD L u) (upp L u) (dnn L u) a b
+theorem Df.PP' : Df false fun v : ℕ → U => PP (v 0) (v 1) (v 2) (v 3) := by unfold PP CBR CBZ; dfn
+macro_rules | `(tactic| dstep) => `(tactic| with_reducible apply Df.s4 Df.PP')
+variable {L : U} (hL : On L) {u : U} (hu : Sq L u)
+include hL hu
+theorem PP_all : (∀ a, a ε D L (sh u) → ∃ b, b ε PD L u ∧ PP L u a b) ∧ (∀ b, b ε PD L u → ∃ a, a ε D L (sh u) ∧ PP L u a b) ∧
+    (∀ a a' b b', a ε D L (sh u) → a' ε D L (sh u) → b ε PD L u → b' ε PD L u → PP L u a b → PP L u a' b' → (a = a' ↔ b = b')) ∧
+    ∀ g, Au L g → ∀ a b, a ε D L (sh u) → b ε PD L u → PP L u a b → PP L u (act L g a) (act L g b) := by
+  obtain ⟨R, eR, dR, tot, ont, uni', eqR⟩ := CBt0 (A := D L (sh u)) (B := PD L u) (f := upp L u) (h := dnn L u) (fun k => by dfn) (fun k => by dfn)
+    (fun a => upp_PD) (fun b => dnn_D) (fun a a' h k => upp_inj hL hu h k) (fun b b' h k => dnn_inj hL hu h k)
+  have e : R = PP L u := funext fun a => funext fun b => propext (eR a b)
+  subst e
+  exact ⟨tot, ont, uni', fun g hg => eqR (act L g) (act L (iv g)) (fun k => by dfn) (fun k => by dfn) (act_ri hg) (act_li hg) (fun a h => ⟨D_act hg h, D_act hg.iv h⟩)
+      (fun b h => ⟨PD_act hg h, PD_act hg.iv h⟩) (fun a h => ⟨(upp_act hg h).symm, (upp_act hg.iv h).symm⟩) (fun b h => ⟨(dnn_act hg h).symm, (dnn_act hg.iv h).symm⟩)⟩
+end
+section
+variable {U : Type u} [ZF U] (L s : U)
+/-- s with its first n terms removed -/
+noncomputable def se (n : ℕ) : U := sh^[n] s
+theorem se_succ (n : ℕ) : se s (n+1) = sh (se s n) := Function.iterate_succ_apply' _ _ _
+/-- the levels: pairs (n, x) with x in D(sₙ) -/
+abbrev Lev : Type u := {p : ℕ × U // p.2 ε D L (se s p.1)}
+variable {L s}
+def lev (x : Lev L s) : ℕ := x.1.1
+/-- membership between consecutive levels -/
+def LIn (x y : Lev L s) : Prop := lev y = lev x + 1 ∧ ∃ b, b ε PD L (se s (lev x)) ∧ PP L (se s (lev x)) y.1.2 b ∧ x.1.2 ε b
+/-- a typed formula as a formula of ZF; w(0) = L, w(2m+1) = variable m, w(2m+2) = the sequence of its level -/
+def LS' : NFdef.Fm → (ℕ → U) → Prop
+  | .mem i k, w => ∃ b, b ε PD (w 0) (w (2*i+2)) ∧ PP (w 0) (w (2*i+2)) (w (2*k+1)) b ∧ w (2*i+1) ε b
+  | .eq i k, w => w (2*i+1) = w (2*k+1)
+  | .neg a, w => ¬ LS' a w
+  | .and a b, w => LS' a w ∧ LS' b w
+  | .all i a, w => ∀ x, x ε D (w 0) (w (2*i+2)) → LS' a (Function.update w (2*i+1) x)
+theorem LS_D : ∀ a, Df false fun w : ℕ → U => LS' a w
+  | .mem i k => by unfold LS'; dfn
+  | .eq i k => by unfold LS'; dfn
+  | .neg a => (LS_D a).neg
+  | .and a b => (LS_D a).and (LS_D b)
+  | .all i a => by
+    refine Df.all (P := fun x w => x ε D (w 0) (w (2*i+2)) → LS' a (Function.update w (2*i+1) x)) (Df.imp (by dfn) ?_)
+    refine ((LS_D a).ren fun n => if n = 2*i+1 then 0 else n+1).congr fun v => ?_
+    have : Function.update (fun n => v (n+1)) (2*i+1) (v 0) = fun n => v (if n = 2*i+1 then 0 else n+1) := by
+      funext n; by_cases h : n = 2*i+1
+      · subst h; simp
+      · simp [Function.update_of_ne h, h]
+    rw [this]
+variable (L s) in
+noncomputable def lmx (ty : ℕ → ℕ) (k : ℕ) (v : ℕ → U) (n : ℕ) : U := if n = 0 then L else if n % 2 = 1 then v (n/2) else se s (k + ty (n/2-1))
+variable (ty : ℕ → ℕ) (k : ℕ) (v : ℕ → U)
+theorem lmx0 : lmx L s ty k v 0 = L := by unfold lmx; rw [if_pos rfl]
+theorem lmx1 (m) : lmx L s ty k v (2*m+1) = v m := by unfold lmx; rw [if_neg (by omega), if_pos (by omega), show (2*m+1)/2 = m by omega]
+theorem lmx2 (m) : lmx L s ty k v (2*m+2) = se s (k + ty m) := by
+  unfold lmx; rw [if_neg (by omega), if_neg (by omega), show (2*m+2)/2-1 = m by omega]
+theorem lmx_up (i : ℕ) (x : U) : lmx L s ty k (Function.update v i x) = Function.update (lmx L s ty k v) (2*i+1) x := by
+  funext n; by_cases h : n = 2*i+1
+  · subst h; rw [lmx1]; simp
+  · rw [Function.update_of_ne h]; unfold lmx
+    by_cases h0 : n = 0
+    · rw [if_pos h0, if_pos h0]
+    · rw [if_neg h0, if_neg h0]
+      by_cases q : n % 2 = 1
+      · rw [if_pos q, if_pos q, Function.update_of_ne (by omega)]
+      · rw [if_neg q, if_neg q]
+omit ty k v
+theorem up_val {α β : Type*} (f : α → β) (v : ℕ → α) (i : ℕ) (x : α) : (fun n => f (Function.update v i x n)) = Function.update (fun n => f (v n)) i (f x) := by
+  funext n; by_cases q : n = i
+  · subst q; simp
+  · simp [Function.update_of_ne q]
+theorem lv_up {ty : ℕ → ℕ} {k : ℕ} {v : ℕ → Lev L s} (hv : ∀ i, lev (v i) = k + ty i) {i : ℕ} {x : Lev L s} (hx : lev x = k + ty i) :
+    ∀ m, lev (Function.update v i x m) = k + ty m := fun m => by
+  by_cases e : m = i
+  · subst e; simpa using hx
+  · simpa [Function.update_of_ne e] using hv m
+/-- truth in the levels is truth of the translated formula -/
+theorem lv_trans (ty : ℕ → ℕ) (k : ℕ) : ∀ a, NFdef.Strat ty a → ∀ v : ℕ → Lev L s, (∀ i, lev (v i) = k + ty i) →
+    (RNF.TSat LIn lev k ty a v ↔ LS' a (lmx L s ty k fun n => (v n).1.2))
+  | .mem i m, h, v, hv => by
+    simp only [LS', lmx0, lmx1, lmx2]
+    show LIn (v i) (v m) ↔ _
+    rw [LIn, hv, hv, show ty m = ty i + 1 from h]; exact and_iff_right (by omega)
+  | .eq i m, h, v, hv => by
+    simp only [LS', lmx1]
+    show v i = v m ↔ _
+    refine ⟨fun e => by rw [e], fun e => Subtype.ext (Prod.ext ?_ e)⟩
+    have h1 := hv i; have h2 := hv m; rw [show ty m = ty i from h] at h2; exact h1.trans h2.symm
+  | .neg a, h, v, hv => not_congr (lv_trans ty k a h v hv)
+  | .and a b, h, v, hv => and_congr (lv_trans ty k a h.1 v hv) (lv_trans ty k b h.2 v hv)
+  | .all i a, h, v, hv => by
+    simp only [LS', lmx0, lmx2]
+    show (∀ x : Lev L s, lev x = k + ty i → RNF.TSat LIn lev k ty a (Function.update v i x)) ↔ _
+    constructor
+    · intro H x hx
+      have := (lv_trans ty k a h _ (lv_up hv (x := ⟨(k + ty i, x), hx⟩) rfl)).mp (H _ rfl)
+      rwa [up_val (fun y : Lev L s => y.1.2), lmx_up] at this
+    · intro H x hx
+      rw [lv_trans ty k a h _ (lv_up hv hx), up_val (fun y : Lev L s => y.1.2), lmx_up]
+      exact H _ (hx ▸ x.2)
+/-- the action of a graph automorphism on the levels -/
+noncomputable def ag {g : U} (hg : Au L g) (x : Lev L s) : Lev L s := ⟨(x.1.1, act L g x.1.2), D_act hg x.2⟩
+theorem ag_iv {g : U} (hg : Au L g) (x : Lev L s) : ag hg (ag hg.iv x) = x := Subtype.ext (Prod.ext rfl (act_ri hg _))
+theorem iv_ag {g : U} (hg : Au L g) (x : Lev L s) : ag hg.iv (ag hg x) = x := Subtype.ext (Prod.ext rfl (act_li hg _))
+section
+variable (hL : On L) (hs : ∀ n, Sq L (se s n))
+include hL hs
+theorem in_ag1 {g : U} (hg : Au L g) {x y : Lev L s} (h : LIn x y) : LIn (ag hg x) (ag hg y) := by
+  obtain ⟨l, b, hb, p, q⟩ := h
+  have hy : y.1.2 ε D L (sh (se s (lev x))) := by rw [← se_succ, ← l]; exact y.2
+  exact ⟨l, act L g b, PD_act hg hb, (PP_all hL (hs _)).2.2.2 g hg _ _ hy hb p, (act_mem hg (mem_PD.mp hb).1).mpr q⟩
+theorem in_ag {g : U} (hg : Au L g) (x y : Lev L s) : LIn (ag hg x) (ag hg y) ↔ LIn x y :=
+  ⟨fun h => by have := in_ag1 hL hs hg.iv h; rwa [iv_ag, iv_ag] at this, in_ag1 hL hs hg⟩
+theorem sat_ag {g : U} (hg : Au L g) (k : ℕ) (ty : ℕ → ℕ) : ∀ a (v : ℕ → Lev L s), RNF.TSat LIn lev k ty a (fun i => ag hg (v i)) ↔ RNF.TSat LIn lev k ty a v
+  | .mem i m, v => in_ag hL hs hg _ _
+  | .eq i m, v => ⟨fun h => by have := congrArg (ag hg.iv) (show ag hg (v i) = ag hg (v m) from h); rwa [iv_ag, iv_ag] at this, fun h => congrArg (ag hg) (show v i = v m from h)⟩
+  | .neg a, v => not_congr (sat_ag hg k ty a v)
+  | .and a b, v => and_congr (sat_ag hg k ty a v) (sat_ag hg k ty b v)
+  | .all i a, v => by
+    show (∀ x : Lev L s, lev x = k + ty i → RNF.TSat LIn lev k ty a (Function.update (fun i => ag hg (v i)) i x)) ↔
+      ∀ x : Lev L s, lev x = k + ty i → RNF.TSat LIn lev k ty a (Function.update v i x)
+    constructor
+    · intro H x hx
+      have := H (ag hg x) hx
+      rw [← up_val (ag hg) v i x] at this; exact (sat_ag hg k ty a _).mp this
+    · intro H x hx
+      have := (sat_ag hg k ty a _).mpr (H (ag hg.iv x) hx)
+      rwa [up_val (ag hg) v i, ag_iv] at this
+/-- finitely many members of the levels have a common support -/
+theorem lv_supp (v : ℕ → Lev L s) : ∀ K : ℕ, ∃ c, Fs L c ∧ ∀ g (hg : Au L g), Fx g c → ∀ n < K, ag hg (v n) = v n
+  | 0 => ⟨emp, Fs.emp, by simp⟩
+  | K+1 => by
+    obtain ⟨c, hc, h⟩ := lv_supp v K; obtain ⟨d, hd, k⟩ := (mem_D.mp (v K).2).2.2
+    refine ⟨uni c d, hc.uni hd, fun g hg q n hn => ?_⟩
+    rcases Nat.lt_succ_iff_lt_or_eq.mp hn with hn | rfl
+    · exact h g hg (fun y hy => q y (by simp [hy])) n hn
+    · exact Subtype.ext (Prod.ext rfl (k g hg fun y hy => q y (by simp [hy])))
+/-- comprehension in the levels -/
+theorem lv_comp (a : NFdef.Fm) (ty : ℕ → ℕ) (h : NFdef.Strat ty a) (k : ℕ) (v : ℕ → Lev L s) (hv : ∀ i, lev (v i) = k + ty i) (i : ℕ) :
+    ∃ y : Lev L s, lev y = k + ty i + 1 ∧ ∀ x, lev x = k + ty i → (LIn x y ↔ RNF.TSat LIn lev k ty a (Function.update v i x)) := by
+  obtain ⟨n, en⟩ : ∃ n, n = k + ty i := ⟨_, rfl⟩
+  have dT : D1 fun x : U => LS' a (Function.update (lmx L s ty k fun n => (v n).1.2) (2*i+1) x) := by
+    refine ((LS_D a).mono.sub (fun m w => if m = 2*i+1 then w 0 else lmx L s ty k (fun n => (v n).1.2) m) fun m => ?_).congr fun w => ?_
+    · by_cases q : m = 2*i+1
+      · simp only [if_pos q]; exact Dt.var 0
+      · simp only [if_neg q]; exact Dt.const _
+    · have : Function.update (lmx L s ty k fun n => (v n).1.2) (2*i+1) (w 0) = fun m => if m = 2*i+1 then w 0 else lmx L s ty k (fun n => (v n).1.2) m := by
+        funext m; by_cases q : m = 2*i+1
+        · subst q; simp
+        · simp [Function.update_of_ne q, q]
+      exact iff_of_eq (congrArg (LS' a) this)
+  obtain ⟨T, mT⟩ : ∃ T : U, ∀ x, x ε T ↔ x = emp ∨ (x ε D L (se s n) ∧ LS' a (Function.update (lmx L s ty k fun n => (v n).1.2) (2*i+1) x)) :=
+    ⟨uni (sg emp) (mk fun x => x ε D L (se s n) ∧ LS' a (Function.update (lmx L s ty k fun n => (v n).1.2) (2*i+1) x)), fun x => by rw [mem_uni, mem_sg, mem_sep dT]⟩
+  have tr : ∀ x : Lev L s, lev x = k + ty i → (x.1.2 ε T ↔ RNF.TSat LIn lev k ty a (Function.update v i x)) := fun x hx => by
+    have hD : x.1.2 ε D L (se s n) := by rw [en, ← hx]; exact x.2
+    rw [mT, lv_trans ty k a h _ (lv_up hv hx), up_val (fun y : Lev L s => y.1.2), lmx_up]
+    exact ⟨fun q => (q.resolve_left (D_ne hD)).2, fun q => .inr ⟨hD, q⟩⟩
+  have eT : emp ε T := (mT _).mpr (.inl rfl)
+  have PT : T ε PD L (se s n) := by
+    refine mem_PD.mpr ⟨eT, fun S hS => ((mT S).mp hS).imp id fun q => q.1, ?_⟩
+    obtain ⟨K, hK⟩ := RNF.ex_below a
+    obtain ⟨c, hc, sup⟩ := lv_supp hL hs v K
+    have one : ∀ g (hg : Au L g), Fx g c → ∀ x, x ε T → act L g x ε T := fun g hg q x hx => by
+      rcases (mT x).mp hx with rfl | ⟨hD, _⟩
+      · rw [act_emp]; exact eT
+      · let x' : Lev L s := ⟨(n, x), hD⟩
+        have h1 := (sat_ag hL hs hg k ty a _).mpr ((tr x' en).mp hx)
+        rw [up_val (ag hg)] at h1
+        refine (tr (ag hg x') en).mpr ((RNF.sat_congr _ _ _ K (fun _ _ => rfl) a hK _ _ fun m hm => ?_).mp h1)
+        by_cases e : m = i
+        · subst e; simp
+        · simp only [Function.update_of_ne e]; exact sup g hg q m hm
+    refine ⟨c, hc, fun g hg q => sb_ext (fun z hz => ?_) fun z hz => ?_⟩
+    · obtain ⟨x, hx, rfl⟩ := (act_set eT).mp hz; exact one g hg q x hx
+    · refine (act_set eT).mpr ⟨act L (iv g) z, one _ hg.iv (fun y hy => ?_) z hz, (act_ri hg z).symm⟩
+      have e := q y hy
+      have := hg.li (hc.sub hy); rwa [e] at this
+  obtain ⟨y, hy, p⟩ := (PP_all hL (hs n)).2.1 T PT
+  refine ⟨⟨(n+1, y), by show y ε D L (se s (n+1)); rw [se_succ]; exact hy⟩, by rw [← en]; rfl, fun x hx => ?_⟩
+  rw [← tr x hx]
+  have lx : lev x = n := hx.trans en.symm
+  constructor
+  · rintro ⟨_, b, hb, p', q⟩
+    rw [lx] at hb p'
+    rwa [((PP_all hL (hs n)).2.2.1 _ _ _ _ hy hy PT hb p p').mp rfl]
+  · exact fun q => ⟨by rw [lx]; rfl, T, by rw [lx]; exact PT, by rw [lx]; exact p, q⟩
+/-- extensionality in the levels -/
+theorem lv_ext (y z : Lev L s) (l : lev z = lev y) (n0 : lev y ≠ 0) (H : ∀ x : Lev L s, lev x + 1 = lev y → (LIn x y ↔ LIn x z)) : y = z := by
+  obtain ⟨n, hn⟩ : ∃ n, lev y = n + 1 := ⟨lev y - 1, by omega⟩
+  have hy : y.1.2 ε D L (sh (se s n)) := by rw [← se_succ, ← hn]; exact y.2
+  have hz : z.1.2 ε D L (sh (se s n)) := by rw [← se_succ, ← hn, ← l]; exact z.2
+  obtain ⟨tot, _, inj, _⟩ := PP_all hL (hs n)
+  obtain ⟨b, hb, p⟩ := tot _ hy; obtain ⟨c, hc, q⟩ := tot _ hz
+  have key : ∀ {w : Lev L s} {b : U}, lev w = n + 1 → w.1.2 ε D L (sh (se s n)) → b ε PD L (se s n) → PP L (se s n) w.1.2 b →
+      ∀ x (hx : x ε D L (se s n)), LIn (⟨(n, x), hx⟩ : Lev L s) w ↔ x ε b := fun {w b} lw hw hb p x hx =>
+    ⟨fun ⟨_, b', hb', p', r⟩ => by rwa [(inj _ _ _ _ hw hw hb hb' p p').mp rfl], fun r => ⟨lw, b, hb, p, r⟩⟩
+  have : b = c := ZR.ext fun x => by
+    by_cases e : x = emp
+    · subst e; exact iff_of_true (mem_PD.mp hb).1 (mem_PD.mp hc).1
+    · constructor
+      · intro r; have hx := ((mem_PD.mp hb).2.1 x r).resolve_left e
+        exact (key (l.trans hn) hz hc q x hx).mp ((H _ (by rw [hn]; rfl)).mp ((key hn hy hb p x hx).mpr r))
+      · intro r; have hx := ((mem_PD.mp hc).2.1 x r).resolve_left e
+        exact (key hn hy hb p x hx).mp ((H _ (by rw [hn]; rfl)).mpr ((key (l.trans hn) hz hc q x hx).mpr r))
+  exact Subtype.ext (Prod.ext l.symm ((inj _ _ _ _ hy hz hb hc p q).mpr this))
+end
+theorem lv_ne (n : ℕ) : ∃ x : Lev L s, lev x = n := by
+  have h : (sg emp : U) ε D L (se s n) := mem_D.mpr ⟨by simp, fun l h => .inl (by simpa using h), emp, Fs.emp, fun g _ _ => ZR.ext fun z => by
+    rw [act_set (by simp)]; simp [act_emp]⟩
+  exact ⟨⟨(n, sg emp), h⟩, rfl⟩
+end
+section
+variable {U : Type u} [ZFR U] {L s : U} (hL : j L = L) (hs : j s = sh s)
+theorem j_D (L u : U) : j (D L u) = D (j L) (j u) := jt (t := fun v => D (v 0) (v 1)) (by dfn) (cons L fun _ => u)
+theorem j_sh (u : U) : j (sh u) = sh (j u) := jt (t := fun v => sh (v 0)) (by dfn) (fun _ => u)
+include hs in
+theorem j_se : ∀ n, j (se s n) = se s (n+1)
+  | 0 => hs
+  | n+1 => by rw [se_succ, j_sh, j_se n, ← se_succ]
+/-- j raises every level by one -/
+def Jl (x : Lev L s) : Lev L s := ⟨(x.1.1 + 1, j x.1.2), by
+  have := j_mem.mp x.2; rw [j_D, hL, j_se hs] at this; exact this⟩
+/-- the map given by j satisfies the hypothesis of the passage from levels to NF -/
+theorem Jl_elem : RNF.Elem LIn lev (Jl hL hs) := by
+  refine ⟨fun _ => rfl, fun a ty h k v hv => ?_⟩
+  rw [lv_trans ty k a h v hv, lv_trans ty (k+1) a h _ fun i => by show lev (v i) + 1 = _; rw [hv]; omega]
+  refine (el (LS_D a) _).trans (iff_of_eq (congrArg (LS' a) (funext fun n => ?_)))
+  unfold lmx
+  by_cases h0 : n = 0
+  · rw [if_pos h0, if_pos h0, hL]
+  · rw [if_neg h0, if_neg h0]
+    by_cases q : n % 2 = 1
+    · rw [if_pos q, if_pos q]; rfl
+    · rw [if_neg q, if_neg q, j_se hs]; congr 1; omega
+end
+theorem sat_same {M : Type u} (E : M → M → Prop) : ∀ (a : NFdef.Fm) (v : ℕ → M), RNF.Sat E (fun _ _ => True) a v ↔ NFdef.Sat E a v
+  | .mem _ _, _ => Iff.rfl
+  | .eq _ _, _ => Iff.rfl
+  | .neg a, v => not_congr (sat_same E a v)
+  | .and a b, v => and_congr (sat_same E a v) (sat_same E b v)
+  | .all i a, v => forall_congr' fun x => ⟨fun h => (sat_same E a _).mp (h trivial), fun h _ => (sat_same E a _).mpr h⟩
+/-- **Main theorem, direct route.** Every model of ZFR yields a model of NF, namely the direct limit of the levels along j. -/
+theorem nf_direct (U : Type u) [ZFR U] : ∃ (M : Type u) (E : M → M → Prop), NFdef.NF E := by
+  obtain ⟨L, s, oL, ss, hL, hs⟩ := step1 (U := U)
+  have sq : ∀ n, Sq L (se s n) := fun n => by induction n with | zero => exact ss | succ n ih => rw [se_succ]; exact ih.sh
+  have h := Jl_elem hL hs
+  obtain ⟨x, _⟩ := lv_ne (L := L) (s := s) 0
+  have nf := RNF.nf_of_elem _ _ _ h lv_ne (lv_ext oL sq) (lv_comp oL sq)
+  exact ⟨_, RNF.LE h, ⟨Quotient.mk (RNF.lim h) x⟩, nf.1, fun a ty hs v i => (nf.2 a ty hs v i).imp fun y hy x => (hy x).trans (sat_same _ a _)⟩
+end ZR
+
 /-! Check: the class `ZF` is not contradictory; Mathlib's sets satisfy it, for every function in the role of j. -/
 namespace ZR
 universe u
 open Classical in
 noncomputable def zfsetZF (J : ZFSet.{u} → ZFSet.{u}) : ZF ZFSet.{u} where
   E x y := x ∈ y
-  At _ := False
   j := J
   ne := ⟨∅⟩
   ext a b h := ZFSet.ext h
@@ -2933,6 +2573,5 @@ noncomputable def zfsetZF (J : ZFSet.{u} → ZFSet.{u}) : ZF ZFSet.{u} where
     simp only [F]; rw [dif_pos hx]; exact (h x hx).choose_spec.1
 end ZR
 
-#print axioms ZR.zfa_with_shift
-#print axioms ZR.nf_of_zfr
+#print axioms ZR.nf_direct
 #print axioms ZR.zfsetZF

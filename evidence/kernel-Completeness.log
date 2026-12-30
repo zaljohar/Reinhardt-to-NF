@@ -1,2 +1,0 @@
-Command lean --trust=0 Completeness.lean
-PASS kernel-Completeness (exit 0)

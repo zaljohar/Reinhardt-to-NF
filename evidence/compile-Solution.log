@@ -1,2 +1,0 @@
-Command lean --trust=0 -o Solution.olean Solution.lean
-PASS compile-Solution (exit 0)

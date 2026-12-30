@@ -1,2 +1,0 @@
-Command lean --trust=0 Realization.lean
-PASS kernel-Realization (exit 0)

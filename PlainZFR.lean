@@ -105,7 +105,7 @@ theorem standard [ZFR M] : Standard (LS.E (U := M)) j where
   moved := ZFR.nontriv
   elem f h v := by simpa only [inject_ok, Function.comp_def] using ZFR.elem (inject f) (injectBase f h) v v
 
--- Erase At and replace the parameter slots with ordinary free variables.
+-- Replace the parameter slots with ordinary free variables.
 def eraseT (p q : ℕ → ℕ) : Tm → Term
   | .v i => (q i,0)
   | .p i => (p i,0)
@@ -114,7 +114,6 @@ def eraseT (p q : ℕ → ℕ) : Tm → Term
 def erase (p q : ℕ → ℕ) : Fm → Form
   | .mem s t => .mem (eraseT p q s) (eraseT p q t)
   | .eq s t => .eq (eraseT p q s) (eraseT p q t)
-  | .at _ => .neg (.eq (0,0) (0,0))
   | .neg f => .neg (erase p q f)
   | .and f g => .conj (erase p q f) (erase p q g)
   | .all f => .all (erase (Nat.succ ∘ p) (lift q) f)
@@ -124,7 +123,6 @@ theorem eraseBase (p q : ℕ → ℕ) (f : Fm) (h : f.pure) : base (erase p q f)
     cases t <;> simp_all only [Tm.pure, eraseT]
   induction f generalizing p q with
   | mem a b | eq a b => exact ⟨d a h.1 p q,d b h.2 p q⟩
-  | «at» => exact ⟨rfl,rfl⟩
   | neg _ ih => exact ih p q h
   | and _ _ u v => exact ⟨u p q h.1,v p q h.2⟩
   | all _ ih => exact ih _ _ h
@@ -139,10 +137,9 @@ theorem erase_ev (p q : ℕ → ℕ) (u : ℕ → M) (t : Tm) :
     simp only [ev,eraseT,Function.iterate_succ_apply',Tm.ev]
     exact congrArg j ih
 
-theorem erase_ok (ha : ∀ x : M, ¬At x) (p q : ℕ → ℕ) (u : ℕ → M) (f : Fm) :
+theorem erase_ok (p q : ℕ → ℕ) (u : ℕ → M) (f : Fm) :
     sat LS.E j (erase p q f) u ↔ Sat (u ∘ p) f (u ∘ q) := by
   induction f generalizing p q u with
-  | «at» => simp [erase,sat,Sat,ha]
   | all f ih =>
     rw [erase,sat,Sat]
     refine forall_congr' fun x => (ih _ _ _).trans ?_
@@ -162,12 +159,11 @@ theorem right (w v : ℕ → M) : mix w v ∘ odd = v := by
   rw [ite_eq_right (show ¬ (2*i+1) % 2 = 0 by omega),show (2*i+1)/2=i by omega]
 
 section
-variable [LS M] (ha : ∀ x : M, ¬At x)
-include ha
+variable [LS M]
 theorem sep_ok (f : Fm) (w v : ℕ → M) (x : M) :
     sat LS.E j (erase (Nat.succ ∘ even) (lift odd) f) (cons x (mix w v)) ↔
       Sat w f (cons x v) := by
-  rw [erase_ok ha]
+  rw [erase_ok]
   have h : cons x (mix w v) ∘ lift odd = cons x v := by
     funext i; cases i with
     | zero => rfl
@@ -177,7 +173,7 @@ theorem sep_ok (f : Fm) (w v : ℕ → M) (x : M) :
 theorem rep_ok (f : Fm) (w v : ℕ → M) (x y : M) :
     sat LS.E j (erase (Nat.succ ∘ (Nat.succ ∘ even)) (lift (lift odd)) f)
       (cons y (cons x (mix w v))) ↔ Sat w f (cons y (cons x v)) := by
-  rw [erase_ok ha]
+  rw [erase_ok]
   have h : cons y (cons x (mix w v)) ∘ lift (lift odd) = cons y (cons x v) := by
     funext i; rcases i with _|_|i
     · rfl
@@ -210,10 +206,10 @@ theorem backwards (s : Standard (LS.E (U := M)) j) :
         obtain ⟨y,k,l⟩ := h x hx
         exact ⟨y,k,fun z => (l z).trans or_comm⟩⟩
     sep := fun f w v a => by
-      simpa only [sep_ok ha] using s.sep (erase (Nat.succ ∘ even) (lift odd) f) (mix w v) a
+      simpa only [sep_ok] using s.sep (erase (Nat.succ ∘ even) (lift odd) f) (mix w v) a
     repl := fun f w v a h => by
       have im := s.image (erase (Nat.succ ∘ (Nat.succ ∘ even)) (lift (lift odd)) f) (mix w v) a
-      simp only [rep_ok ha] at im
+      simp only [rep_ok] at im
       obtain ⟨c,hc⟩ := im h
       refine ⟨c,fun x hx => ?_⟩
       obtain ⟨y,hy,_⟩ := h x hx
@@ -221,7 +217,7 @@ theorem backwards (s : Standard (LS.E (U := M)) j) :
     nontriv := s.moved
     elem := fun f hf w v => by
       have q := s.elem (erase id id f) (eraseBase _ _ _ hf) v
-      simp only [erase_ok ha,Function.comp_id] at q
+      simp only [erase_ok,Function.comp_id] at q
       exact (sat_pure w v f hf v).trans (q.trans (sat_pure _ w f hf _))
   }
   exact ⟨z,rfl⟩
@@ -235,7 +231,7 @@ theorem sentences [Transfer.S.Structure M] [Nonempty M] :
   · rintro ⟨z,h⟩
     rw [← h]
     exact @standard M z
-  · exact @backwards M Transfer.source (fun _ h => h)
+  · exact @backwards M Transfer.source
 
 #print axioms sentences
 end Plain

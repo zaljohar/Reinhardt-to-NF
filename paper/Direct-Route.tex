@@ -29,7 +29,7 @@
 \begin{document}
 \maketitle
 \begin{abstract}
-$\ZFR$ is $\ZF$, without Choice, together with a nontrivial elementary embedding $j$ of the universe into itself, where $j$ may be used in Separation and Replacement. We show that if $\ZFR$ is consistent, then so is Quine's $\NF$. The proof uses no forcing and no model with atoms. The embedding shifts its critical sequence by one term. A homogeneous graph with two codes, adapted from a manuscript communicated by Hanson, turns this shift into a power set operation. The direct limit along $j$ is then a model of $\NF$. The construction has been checked in Lean~4.
+$\ZFR$ is $\ZF$, without Choice, together with a nontrivial elementary embedding $j$ of the universe into itself, where $j$ may be used in Separation and Replacement. We show that if $\ZFR$ is consistent, then so is Quine's $\NF$. The proof uses no forcing and no model with atoms. The embedding shifts its critical sequence by one term. A homogeneous graph with two codes, adapted from a manuscript communicated by Hanson, turns this shift into a power set operation. The direct limit along $j$ is then a model of $\NF$. The whole implication has been checked in Lean~4.
 \end{abstract}
 
 \section{Introduction}
@@ -181,7 +181,7 @@ The construction can be carried out inside $\ZFR$, because $N$ is a set there an
 \end{remark}
 
 \section{The formalization}\label{lean}
-The construction is formalized in Lean~4 with Mathlib, in the file \code{paper/DirectRoute.lean} of \cite{repo}. The theorem \code{ZR.nf\_direct} states that every model of $\ZFR$ yields a model of $\NF$. The file has no \code{sorry} and no added axioms. It was compiled with Lean~4.33.1 and also accepted by the separate checker \code{leanchecker}. All sets are built inside an arbitrary first-order model of $\ZFR$, so Lean's own Choice is not available for them.
+The proof is formalized in Lean~4.37.1 with Mathlib in \cite{direct}. In \code{DirectRoute.lean} the theorem \code{ZR.nf\_direct} states that every model of $\ZFR$ yields a model of $\NF$. In \code{Consistency.lean} the theorem \code{Transfer.conNF\_of\_conZFR} is the implication $\Con(\ZFR)\Rightarrow\Con(\NF)$ for a finite proof calculus, obtained from \code{ZR.nf\_direct} by completeness and soundness, both proved there. The files have no \code{sorry} and no added axioms, and the separate checker \code{leanchecker} also accepts them. All sets are built inside an arbitrary first-order model of $\ZFR$, so Lean's own Choice is not available for them.
 
 \begin{center}
 \begin{tabular}{ll}
@@ -195,14 +195,15 @@ Proposition~\ref{bij} & \code{E1\_inj}, \code{E2\_onto}, \code{PP\_all} \\
 Lemma~\ref{levels} & \code{lv\_ext}, \code{lv\_comp}, \code{Jl\_elem} \\
 Lemma~\ref{limit} & \code{RNF.limit} \\
 Theorem~\ref{nf} & \code{RNF.nf\_of\_elem}, \code{nf\_direct} \\
+Theorem~\ref{main} & \code{Transfer.conNF\_of\_conZFR} \\
 \bottomrule
 \end{tabular}
 \end{center}
 
-This file does not contain the step from models to Theorem~\ref{main}, nor the remark at the end of Section~\ref{model}. The implication $\Con(\ZFR)\Rightarrow\Con(\NF)$ itself is checked separately in \cite{repo}, by the route of the companion paper. The Lean file codes lists as finite sets of numbered vertices, and defines $E_1$ with one numbered vertex instead of repeated copies. The separate file is not part of the pinned verification described in the repository's README.
+The formalization uses nothing from the route of the companion paper: its language has no predicate for atoms, and no permutation model is defined. The remark at the end of Section~\ref{model} is not formalized. The Lean files code lists as finite sets of numbered vertices, and define $E_1$ with one numbered vertex instead of repeated copies.
 
 \medskip
-\noindent{\small\textbf{Declaration.} The Lean proof and this text were developed with the assistance of the AI system Claude. The conclusion is relative: $\ZFR$ is assumed to be consistent, not proved to be.}
+\noindent{\small\textbf{Declaration.} \code{DirectRoute.lean} and this text were developed with the assistance of the AI system Claude. The files for the consistency statement are adapted from the main branch, where OpenAI Codex assisted. The conclusion is relative: $\ZFR$ is assumed to be consistent, not proved to be.}
 
 \begin{thebibliography}{9}
 \setlength{\itemsep}{.28em}
@@ -212,7 +213,7 @@ This file does not contain the step from models to Theorem~\ref{main}, nor the r
 \bibitem{hanson} \href{https://github.com/zaljohar/HANSON-PROOF/blob/main/paper/boffa-zfc.pdf}{\emph{A Power-Set Shift on Scott Cardinals: Boffa's Question and the Consistency of ZF}}. Four-page AI-generated manuscript communicated by James E.~Hanson.
 \bibitem{kunen} K. Kunen, \href{https://doi.org/10.2307/2269948}{\emph{Elementary embeddings and infinitary combinatorics}}, J. Symbolic Logic \textbf{36} (1971), 407--413.
 \bibitem{quine} W. V. Quine, \href{https://doi.org/10.1080/00029890.1937.11987928}{\emph{New Foundations for Mathematical Logic}}, Amer. Math. Monthly \textbf{44} (1937), 70--80.
-\bibitem{companion} \href{https://github.com/zaljohar/Reinhardt-to-NF/blob/main/paper/Reinhardt-to-NF.pdf}{\emph{From a Reinhardt Embedding to New Foundations: A Relative-Consistency Proof in Lean~4}}, in \cite{repo}.
-\bibitem{repo} \href{https://github.com/zaljohar/Reinhardt-to-NF}{\emph{Reinhardt-to-NF}}, Lean formalization and papers.
+\bibitem{companion} \href{https://github.com/zaljohar/Reinhardt-to-NF/blob/main/paper/Reinhardt-to-NF.pdf}{\emph{From a Reinhardt Embedding to New Foundations: A Relative-Consistency Proof in Lean~4}}, main branch of the same repository.
+\bibitem{direct} \href{https://github.com/zaljohar/Reinhardt-to-NF/tree/direct}{\emph{Reinhardt-to-NF}, branch \code{direct}}. The Lean formalization of this paper.
 \end{thebibliography}
 \end{document}

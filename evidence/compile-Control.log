@@ -1,2 +1,0 @@
-Command lean --trust=0 -o Control.olean Control.lean
-PASS compile-Control (exit 0)
