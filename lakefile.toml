@@ -10,6 +10,9 @@ rev = "v4.37.1"
 name = "DirectRoute"
 
 [[lean_lib]]
+name = "Measurable"
+
+[[lean_lib]]
 name = "Audits"
 
 [[lean_lib]]

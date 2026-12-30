@@ -24,12 +24,12 @@ run() {
 : >"$out/status.txt"
 run versions lean --version
 run integrity sha256sum -c verification/freeze.sha256
-run build lake build
+run build lake build Audits Measurable
 export LEAN_PATH="$(lake env printenv LEAN_PATH)"
-for module in DirectRoute Tableau Ground Clauses TermModel Realization Completeness Consistency PlainZFR ScopedNF Stress Audits; do
+for module in DirectRoute Measurable Tableau Ground Clauses TermModel Realization Completeness Consistency PlainZFR ScopedNF Stress Audits; do
   run "kernel-$module" lean --trust=0 "$module.lean"
 done
-run leanchecker leanchecker DirectRoute Tableau Ground Clauses TermModel Realization Completeness Consistency PlainZFR ScopedNF Stress Audits
+run leanchecker leanchecker DirectRoute Measurable Tableau Ground Clauses TermModel Realization Completeness Consistency PlainZFR ScopedNF Stress Audits
 export INVENTORY_EXPORT="$out/safe.txt"
 run inventory lean --trust=0 verification/Inventory.lean
 cp verification/{roots.txt,*.json,Challenge.lean,Solution.lean,Control.lean,prim.txt} "$out/"

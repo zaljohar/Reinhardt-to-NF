@@ -1,6 +1,25 @@
+# From a measurable cardinal to NF, without forcing
+
+This branch adds one result to the [direct branch](https://github.com/zaljohar/Reinhardt-to-NF/tree/direct): the Reinhardt embedding can be replaced by the embedding of a measurable cardinal. [Measurable.lean](Measurable.lean) proves:
+
+> If a model of ZF has a nontrivial elementary embedding j of its universe into a transitive class M, definable from parameters, then there is a model of NF.
+
+```lean
+theorem ZR.nf_of_definable (U : Type u) [ZF U] (H : DefinableEmbedding U) :
+    ∃ (N : Type u) (E : N → N → Prop), NFdef.NF E
+```
+
+In ZFC, the ultrapower embedding of a measurable cardinal is such a j. **That standard fact is not formalized here.** The paper is [Measurable-to-NF.pdf](paper/Measurable-to-NF.pdf) ([source](paper/Measurable-to-NF.tex)).
+
+The proof finds a model that j maps elementarily into itself and that contains the critical sequence s. The paper uses L[s]. The Lean proof uses W, the class of all x such that, for every n, x is a member of jⁿ(y) for some y. The levels are then built inside that model as in the direct route. The paper's argument through L[s] itself is not formalized.
+
+The build, Lean's paranoid kernel and `leanchecker` cover `Measurable.lean`, and the file fails to build if its two main theorems use any axiom beyond `propext`, `Classical.choice` and `Quot.sound`. The other checks described below cover only the proof from ZFR.
+
+The rest of this file describes the direct route.
+
 # Reinhardt to NF: the direct route
 
-This branch is a self-contained proof of **Con(ZFR) → Con(NF)** by the direct route only, checked in Lean 4.37.1. ZFR is ZF, without Choice, with a nontrivial elementary embedding j of the universe into itself, where j may be used in Separation and Replacement. NF is Quine's New Foundations. The consistency of ZFR is assumed, not proved.
+This is a self-contained proof of **Con(ZFR) → Con(NF)** by the direct route only, checked in Lean 4.37.1. ZFR is ZF, without Choice, with a nontrivial elementary embedding j of the universe into itself, where j may be used in Separation and Replacement. NF is Quine's New Foundations. The consistency of ZFR is assumed, not proved.
 
 ```lean
 theorem Transfer.conNF_of_conZFR :
@@ -20,6 +39,7 @@ There is no forcing, no model with atoms and no permutation model. The language 
 | File | Content |
 |---|---|
 | [DirectRoute.lean](DirectRoute.lean) | `ZR.nf_direct`: every model of ZFR yields a model of NF |
+| [Measurable.lean](Measurable.lean) | `ZR.nf_of_definable`: the same from a definable elementary embedding into a transitive class |
 | [Consistency.lean](Consistency.lean) | the theories ZFR and NF in first-order syntax, and the consistency theorem |
 | [Completeness.lean](Completeness.lean), [Tableau.lean](Tableau.lean), [Ground.lean](Ground.lean), [Clauses.lean](Clauses.lean), [TermModel.lean](TermModel.lean), [Realization.lean](Realization.lean) | a finite tableau calculus with its soundness and completeness |
 | [PlainZFR.lean](PlainZFR.lean), [ScopedNF.lean](ScopedNF.lean) | equivalent presentations of the axioms of ZFR and NF |
@@ -29,7 +49,7 @@ The paper lists the Lean name of each lemma.
 
 ## Checks
 
-This branch has its own version of the larger set of checks on the main branch, adapted to the direct proof.
+The proof from ZFR has its own version of the larger set of checks on the main branch.
 
 | Check | What it does |
 |---|---|

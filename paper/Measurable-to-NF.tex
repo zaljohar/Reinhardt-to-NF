@@ -1,0 +1,228 @@
+\documentclass[11pt]{article}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{microtype}
+\usepackage[letterpaper,margin=1.04in]{geometry}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{booktabs}
+\usepackage{xcolor}
+\usepackage[colorlinks=true,linkcolor=black,urlcolor=blue!45!black,citecolor=blue!45!black]{hyperref}
+\hypersetup{pdftitle={From a Measurable Cardinal to New Foundations without Forcing},pdfauthor={Zuhair Al-Johar}}
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\theoremstyle{remark}
+\newtheorem*{remark}{Remark}
+\newcommand{\ZF}{\mathrm{ZF}}
+\newcommand{\ZFR}{\mathrm{ZFR}}
+\newcommand{\ZFC}{\mathrm{ZFC}}
+\newcommand{\LL}{\mathbf{L}}
+\newcommand{\fA}{\mathfrak A}
+\newcommand{\NF}{\mathrm{NF}}
+\newcommand{\Con}{\operatorname{Con}}
+\newcommand{\dom}{\operatorname{dom}}
+\newcommand{\rec}{\operatorname{rec}}
+\newcommand{\rank}{\operatorname{rank}}
+\newcommand{\eps}{\mathrel{\varepsilon}}
+\newcommand{\code}[1]{\texttt{#1}}
+\setlength{\emergencystretch}{2em}
+\title{From a Measurable Cardinal\\ to New Foundations without Forcing}
+\author{Zuhair Al-Johar\thanks{University of Baghdad.}}
+\date{December 30, 2026}
+\begin{document}
+\maketitle
+\begin{abstract}
+We show in $\ZFC$ that if there is a measurable cardinal, then Quine's $\NF$ has a model. The proof uses no forcing and no model with atoms. Let $j$ be the ultrapower embedding and $s$ its critical sequence. Then $j(s)$ is $s$ without its first term, and $j$ maps $\LL[s]$ elementarily into itself. Inside $\LL[s]$, a homogeneous graph with two codes, adapted from a manuscript communicated by Hanson, gives a sequence of levels in which each level codes the symmetric subsets of the level before. The embedding $j$ moves this sequence one step, and the direct limit along $j$ is a model of $\NF$.
+\end{abstract}
+
+\section{Introduction}
+$\NF$ has Extensionality and the existence of $\{x:\varphi(x)\}$ for every stratified formula $\varphi$, with parameters \cite{quine}. A formula is \emph{stratified} if its variables can be given natural numbers as types so that the type of $y$ is one more than the type of $x$ for each part $x\in y$, and the types are equal for each part $x=y$. A formula with such types is called \emph{typed}.
+
+\begin{theorem}\label{main}
+$\ZFC$ proves: if there is a measurable cardinal, then $\NF$ has a model.
+\end{theorem}
+
+The \emph{direct route} of \cite{direct} obtains a model of $\NF$ from a nontrivial elementary embedding $j\colon V\to V$ usable in Separation and Replacement, a hypothesis that contradicts Choice by Kunen's theorem \cite{kunen}. The present note uses the same levels. Its new point is that the embedding need not act on the whole universe. It is enough that some model of set theory contains the critical sequence of $j$ and is mapped by $j$ into itself. For a measurable cardinal, $\LL[s]$ is such a model.
+
+The consistency of $\NF$ is known from much weaker assumptions: $\Con(\ZF)\Rightarrow\Con(\NF)$ is formalized in \cite{hansonproof}. What the stronger assumption gives here is a short proof without forcing.
+
+\paragraph{Sources.} The graph and the two codes in Sections~\ref{graph} and~\ref{codes} are adapted from a four-page AI-generated manuscript communicated by James E.~Hanson \cite{hanson}, where a sequence with the type of its tail is obtained by forcing. The passage from a shift of power sets to $\NF$ goes back to Boffa \cite{boffa77,boffa88}. The facts about measurable cardinals and relative constructibility used in Section~\ref{shift} are standard \cite{jech}.
+
+\paragraph{Notation.} For a function $u$ on $\omega$ write $u^-(n)=u(n+1)$. For functions $u,v$ from $\omega$ to the ordinals write $u\le v$ if $u(n)\le v(n)$ for all $n$.
+
+\section{The embedding of $\LL[s]$}\label{shift}
+Work in $\ZFC$. Let $\kappa$ be measurable, let $U$ be a $\kappa$-complete nonprincipal ultrafilter on $\kappa$, and let $j\colon V\to M$ be the elementary embedding into the transitive collapse of the ultrapower of $V$ by $U$. Then $M$ contains all ordinals, $\kappa$ is the least ordinal moved by $j$, and $\kappa<j(\kappa)$. In particular $j(n)=n$ for $n\in\omega$, and $j(\omega)=\omega$. The class $j$ is definable from $U$, so it may be used in Replacement.
+
+Put $s(0)=\kappa$, $s(n+1)=j(s(n))$ and $\lambda=\sup_n s(n)$. By Replacement $s$ is a set.
+
+\begin{lemma}\label{seq}
+$s$ is strictly increasing, $j(s)=s^-$ and $j(\lambda)=\lambda$.
+\end{lemma}
+\begin{proof}
+We have $s(0)<s(1)$, and $s(n)<s(n+1)$ implies $s(n+1)=j(s(n))<j(s(n+1))=s(n+2)$. Next, $j(s)$ is a function with domain $j(\omega)=\omega$, and
+\[
+j(s)(n)=j(s)(j(n))=j(s(n))=s(n+1).
+\]
+So $j(s)=s^-$. Since $\lambda$ is the supremum of the values of $s$, $j(\lambda)$ is the supremum of the values of $s^-$, which is $\lambda$.
+\end{proof}
+
+For a function $a$ from $\omega$ to the ordinals, $\LL[a]$ is the least transitive class that contains all ordinals, has $a$ as an element, and satisfies $\ZF$. It is the union of the sets $L_\alpha[a]$, and it satisfies $\ZFC$. The map $\alpha\mapsto L_\alpha[a]$ is absolute for transitive models of $\ZF$ that contain $a$ and all ordinals.
+
+\begin{lemma}\label{ls}
+$\LL[s^-]=\LL[s]$, and $j$ maps $\LL[s]$ into itself. For every formula $\varphi$ and all $x_1,\dots,x_k\in\LL[s]$,
+\[
+\LL[s]\models\varphi(x_1,\dots,x_k)\iff\LL[s]\models\varphi(j(x_1),\dots,j(x_k)).
+\]
+\end{lemma}
+\begin{proof}
+$\LL[s]$ contains $s^-$, and $\LL[s^-]$ contains $s$, since $s$ is obtained from $s^-$ by adding the first term $\kappa$. So the two classes are equal, because each is the least of its kind.
+
+By elementarity, $x\in\LL[s]$ if and only if $M\models j(x)\in\LL[j(s)]$. We have $j(s)=s^-\in M$, and $M$ is transitive and contains all ordinals. So by absoluteness the class $\LL[j(s)]$ computed in $M$ is $\LL[s^-]=\LL[s]$. Hence $j$ maps $\LL[s]$ into itself. The displayed equivalence follows in the same way: the left side holds if and only if $M\models(\LL[j(s)]\models\varphi(j(x_1),\dots,j(x_k)))$, and this is the right side.
+\end{proof}
+
+\begin{remark}
+$\LL[s]$ satisfies Choice, but this does not contradict Kunen's theorem. The embedding is defined in $V$, not in $\LL[s]$, and Separation and Replacement in $\LL[s]$ do not apply to formulas with $j$.
+\end{remark}
+
+\section{The graph}\label{graph}
+This section and the next are carried out in $\ZF$, for a fixed limit ordinal $\lambda$. They will be applied inside $\LL[s]$. A \emph{sequence} is a strictly increasing map from $\omega$ to $\lambda$.
+
+Call sequences $v$ and $w$ \emph{compatible} if $v\le w^-$ and $w\le v^-$.
+
+\begin{lemma}\label{meet}
+If $v\le u^-$, then some sequence $w\le u$ is compatible with $v$.
+\end{lemma}
+\begin{proof}
+Let $w(n)=\min(u(n),v(n))$. Then $w$ is strictly increasing, $w\le u$ and $w\le v\le v^-$. Also $v(n)\le u(n+1)$ and $v(n)\le v(n+1)$, so $v\le w^-$.
+\end{proof}
+
+\paragraph{Colours.} A \emph{colour} is a pair $(v,d)$, where $v$ is a sequence and $d$ is a set of records. A \emph{record} consists of a finite list of colours and four relations on $\omega$. Every colour $(v',d')$ listed in a record of $d$ must satisfy $v'(0)<v(0)$. This is a recursion on $v(0)<\lambda$, and the colours form a set.
+
+\paragraph{Vertices.} By recursion on $n\in\omega$, a \emph{vertex} of stage $n$ is a triple $(n,c,B)$, where $c$ is a colour and $B$ is a set of vertices of stage less than $n$ whose sequences are compatible with the sequence of $c$. Write $B_x$ for the set $B$ of a vertex $x$. Two vertices are \emph{adjacent} if one of them belongs to the set $B$ of the other. So adjacent vertices have compatible sequences, and vertices of equal stage are not adjacent.
+
+Let $G$ be the group of permutations of the set of vertices that preserve colour and adjacency.
+
+\begin{lemma}[Homogeneity]\label{hom}
+Every finite one-to-one partial map $p$ between vertices that preserves colour, adjacency and non-adjacency extends to a member of $G$.
+\end{lemma}
+\begin{proof}
+We enlarge $p$ in steps to partial maps $R$ with the same properties, except finiteness, such that:
+\begin{itemize}
+\item the stages occurring in the domain and in the range are bounded;
+\item if $(q,q')\in R$ is not in $p$, then $B_q$ is contained in the domain and $B_{q'}$ is contained in the range.
+\end{itemize}
+
+Suppose all vertices of stage less than $n$ are in the domain. Let $m$ be the least number above $n$ and above all stages in the range. For each $x$ of stage $n$ outside the domain, let $x'$ be the vertex of stage $m$ with the colour of $x$ and the set
+\[
+B_{x'}=\{R(y):y\in B_x\}\ \cup\ \{p(q):q\in\dom p,\ x\in B_q\}.
+\]
+The sequences of these vertices are compatible with that of $x'$, because $R$ and $p$ preserve colours. Add all pairs $(x,x')$.
+
+Let $(q,q')$ be an old pair. Since $x'$ has larger stage than $q'$, they are adjacent if and only if $q'\in B_{x'}$. This holds if and only if $q\in B_x$, or $q\in\dom p$ and $x\in B_q$. If $x\in B_q$ for some old $q\notin\dom p$, then $x$ would already be in the domain. So $x'$ and $q'$ are adjacent if and only if $x$ and $q$ are. New vertices have equal stage on each side, so they are not adjacent.
+
+The map $x\mapsto x'$ is one-to-one. The first part of $B_{x'}$ comes from vertices of stage less than $n$, and the second from vertices of stage greater than $n$. So $B_{x'}$ determines $B_x$, and with the stage and the colour this determines $x$. New images differ from old ones, because their stage is larger.
+
+Treat the range in the same way, and repeat for every $n$. The union is in $G$. Each step is defined explicitly, so Choice is not used.
+\end{proof}
+
+\section{The two codes}\label{codes}
+$G$ acts on lists of vertices, on sets of lists, and so on. An object $S$ is \emph{symmetric} if there is a finite set $c$ of vertices such that every $g\in G$ fixing each member of $c$ fixes $S$. Then $c$ is called a \emph{support} of $S$. For a sequence $u$ let
+\begin{itemize}
+\item $X(u)$ be the set of finite lists of vertices whose sequences are all $\le u$;
+\item $D(u)$ be the set of symmetric subsets of $X(u)$;
+\item $D^2(u)$ be the set of symmetric subsets of $D(u)$.
+\end{itemize}
+
+\begin{proposition}\label{bij}
+There is a bijection $P(u)$ from $D(u^-)$ onto $D^2(u)$ that commutes with $G$. It is defined from $\lambda$ and $u$ by a fixed formula of set theory.
+\end{proposition}
+\begin{proof}
+We give one-to-one maps in both directions that commute with $G$. The Cantor--Bernstein construction then gives $P(u)$ by an explicit rule.
+
+\medskip\noindent\textbf{From $D(u^-)$ to $D^2(u)$.} For $b=(y_0,\dots,y_{k-1})\in X(u^-)$, let $E_1(b)$ be the set of constant lists $(x,\dots,x)$ of length $i+1$ such that $i<k$, the sequence of $x$ is $\le u$, and $x$ is adjacent to $y_i$. $E_1$ commutes with $G$, so the entries of $b$ support $E_1(b)$, and $E_1(b)\in D(u)$.
+
+\emph{$E_1$ is one-to-one.} Let $E_1(b)=E_1(b')$, and let $v$ be the sequence of $y_i$. By Lemma~\ref{meet} there is $w\le u$ compatible with $v$. Let $x$ have colour $(w,\varnothing)$, set $B_x=\{y_i\}$, and a stage above that of $y_i$ and of all entries of $b'$. The list of $i+1$ copies of $x$ is in $E_1(b)=E_1(b')$, so $b'$ has an entry with index $i$, and it is adjacent to $x$. Its stage is smaller than that of $x$, so it belongs to $B_x$ and equals $y_i$. By symmetry $b=b'$.
+
+The required map sends $S$ to $\{E_1(b):b\in S\}$.
+
+\medskip\noindent\textbf{From $D^2(u)$ to $D(u^-)$.} For lists $l$ and $b$, let $\rec(l,b)$ be the record consisting of the list of colours of $l$ and four relations: equality and adjacency between entries of $l$, and equality and adjacency between entries of $l$ and entries of $b$. Consider a nonempty list in $X(u^-)$ with first entry $z$ of colour $(v,d)$ and remaining list $b$. Let $E_2(z,b)$ be the set of $l\in X(u)$ whose sequences all start below $v(0)$ and for which $\rec(l,b)\in d$. Let $E_2$ of the empty list be $\varnothing$. Again $E_2$ commutes with $G$ and takes values in $D(u)$.
+
+\emph{Every $Y\in D(u)$ is a value of $E_2$.} Let $c$ be a finite list whose entries support $Y$. Let $b$ list the entries of $c$ with sequence $\le u^-$, let $d=\{\rec(l,b):l\in Y\}$, and let $z=(0,(u^-,d),\varnothing)$. The colour $(u^-,d)$ is allowed, since a sequence $\le u$ starts at or below $u(0)<u(1)=u^-(0)$. Clearly $Y\subseteq E_2(z,b)$.
+
+Let $l\in E_2(z,b)$. Then $\rec(l,b)=\rec(l',b)$ for some $l'\in Y$. Let $p$ send $l'$ to $l$ entry by entry and fix every entry of $c$. We check that $p$ satisfies the hypotheses of Lemma~\ref{hom}. Within the lists, and between them and $b$, this holds because the records agree. Let $w$ be an entry of $c$ that is not in $b$, so its sequence is not $\le u^-$. Entries $x$ of $l$ and $l'$ have sequences $\le u\le u^-$, so $x\ne w$. If $x$ were adjacent to $w$, compatibility would bound the sequence of $w$ by the shifted sequence of $x$, hence by $u^-$, a contradiction. So $p$ preserves equality and adjacency here too.
+
+By Lemma~\ref{hom}, $p$ extends to some $g\in G$. It fixes every entry of $c$, so $gY=Y$ and $l=g(l')\in Y$. Hence $Y=E_2(z,b)$.
+
+The required map sends $T$ to $\{b\in X(u^-):E_2(b)\in T\}$. It is one-to-one because every member of $D(u)$ is a value of $E_2$.
+\end{proof}
+
+\section{The levels and the shift}\label{levelsec}
+Now work with $s$ and $\lambda$ from Section~\ref{shift}. Since $\lambda$ is the supremum of $s$, it belongs to $\LL[s]$. Let $D(u)$ and $P(u)$ be the sets of Section~\ref{codes} \emph{computed in} $\LL[s]$ from this $\lambda$. Put $s_0=s$, $s_{n+1}=(s_n)^-$, and
+\[
+A_n=D(s_n),\qquad x\eps_n y\iff x\in P(s_n)(y)\qquad(x\in A_n,\ y\in A_{n+1}).
+\]
+Let $\fA$ be the sequence of all $(A_n,\eps_n)$, $n\in\omega$. It is an element of $\LL[s]$. We call $A_n$ \emph{level $n$}. Different levels are treated as separate copies, even if they have common elements.
+
+A typed formula is interpreted \emph{in the levels from $k$ on} by letting a variable of type $i$ range over $A_{k+i}$ and reading $\in$ as the relation $\eps_{k+i}$ between levels $k+i$ and $k+i+1$.
+
+\begin{lemma}\label{levels}
+The levels have these properties.
+\begin{enumerate}
+\item[(1)] Elements $y,z$ of $A_{n+1}$ with $\{x:x\eps_n y\}=\{x:x\eps_n z\}$ are equal.
+\item[(2)] Let $\varphi$ be a typed formula with a variable $x$ of type $i$, interpreted in the levels from $k$ on, with given values for the other free variables. Then for some $y\in A_{k+i+1}$, the elements of $A_{k+i}$ satisfying $\varphi$ are exactly those $x$ with $x\eps_{k+i}y$.
+\item[(3)] $j$ maps $A_n$ into $A_{n+1}$. A typed formula holds of given elements in the levels from $k$ on if and only if it holds of their images under $j$ in the levels from $k+1$ on.
+\end{enumerate}
+\end{lemma}
+\begin{proof}
+(1) holds because $P(s_n)$ is one-to-one.
+
+(2) Put $n=k+i$ and let $T$ be the set of $x\in A_n$ satisfying $\varphi$. Since $\fA\in\LL[s]$ and satisfaction in a set structure is absolute, $T\in\LL[s]$. In $\LL[s]$ the group $G$ acts on every level and preserves each $\eps_m$, because each $P(s_m)$ commutes with $G$. So if $g\in G$ fixes the given values of the other variables, then $gT=T$. These values are finitely many symmetric sets, so the union of their supports supports $T$. Hence $T\in D^2(s_n)$ in $\LL[s]$, and $T=P(s_n)(y)$ for some $y\in A_{n+1}$.
+
+(3) $\fA$ is defined in $\LL[s]$ from $s$ by a formula $\theta$, where $\lambda$ is defined as the supremum of $s$. By Lemma~\ref{ls}, $j(\fA)$ is defined in $\LL[s]$ from $j(s)=s^-$ by the same formula. The supremum of $s^-$ is again $\lambda$, and starting from $s^-$ gives the sequences $s_1,s_2,\dots$. So $j(\fA)$ is the sequence of all $(A_{n+1},\eps_{n+1})$, $n\in\omega$. By the elementarity of $j$, a typed formula holds of given elements in $\fA$ from level $k$ on if and only if it holds of their images in $j(\fA)$ from level $j(k)=k$ on, that is, in $\fA$ from level $k+1$ on. This applies to all formulas at once, since satisfaction in a set structure is a single formula, is absolute, and $j$ fixes every formula, coded as a natural number.
+\end{proof}
+
+\section{The model of New Foundations}\label{model}
+Work in $V$. Let $W$ be the set of pairs $(n,x)$ with $x\in A_n$, and let $J(n,x)=(n+1,j(x))$. $W$ is a set, and $J$ is a set by Replacement. Call two elements of $W$ equivalent if they have a common image under iterates of $J$. This is an equivalence relation, since $J$ is a function. Let $N$ be the set of classes. It is not empty, since $\varnothing\in A_0$. Let $A\mathrel{E}B$ hold if $A=[(n,x)]$ and $B=[(n+1,y)]$ for some $n$ and some $x\eps_n y$. Every class with a representative in level $n$ has representatives in all higher levels.
+
+\begin{lemma}\label{limit}
+A typed formula holds of some elements in the levels from $k$ on if and only if it holds of their classes in $(N,E)$.
+\end{lemma}
+\begin{proof}
+By induction on the formula. For $x=y$, elements $a,b$ of one level with the same class satisfy $j^r(a)=j^r(b)$ for some $r$, and then $a=b$. For $x\in y$, let $a$ be in level $n$ and $b$ in level $n+1$ with $[a]\mathrel{E}[b]$. Then there are $a'\eps_m b'$ with $[a']=[a]$ and $[b']=[b]$. Applying $J$ often enough makes the representatives equal, so $j^r(a)\eps_{n+r}j^r(b)$ for some $r$, and $a\eps_n b$ by Lemma~\ref{levels}(3). The other direction is the definition of $E$.
+
+The connectives are immediate. Consider $\forall x\,\psi$, where $x$ has type $i$. Suppose it holds in the levels from $k$ on, and let $[a]$ be any class, with $a$ in level $m$. Apply $J$ to the other elements $m$ times, and to $a$ $k+i$ times. The other elements now lie in the levels from $k+m$ on, and the image of $a$ lies in level $k+m+i$, as required. The classes are unchanged, and by Lemma~\ref{levels}(3) the formula $\forall x\,\psi$ still holds of the other elements. So $\psi$ holds of the new elements, and by the induction hypothesis it holds of the classes. The converse is immediate from the induction hypothesis.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{main}]
+We show that $(N,E)$ is a model of $\NF$.
+
+\emph{Extensionality.} Given two classes with the same $E$-members, choose representatives in the same level $n+1$. By Lemma~\ref{limit} they have the same $\eps_n$-members, so they are equal by Lemma~\ref{levels}(1).
+
+\emph{Stratified comprehension.} Let $\varphi$ be stratified, with parameters in $N$. There are finitely many parameters, so for large $k$ they have representatives in the levels from $k$ on that match their types. Lemma~\ref{levels}(2) gives an element $b$ whose members are exactly the solutions of $\varphi$. The statement $\forall x\,(x\in b\leftrightarrow\varphi(x))$ is typed, so by Lemma~\ref{limit} it holds of the classes in $N$.
+\end{proof}
+
+\section{Remarks}
+\paragraph{What the proof uses.} The measurable cardinal is used only in Section~\ref{shift}. The rest needs a model $W_0$ of $\ZF$ with $s\in W_0$ and an elementary embedding of $W_0$ into itself that sends $s$ to $s^-$. The embedding may be external to $W_0$. For $W_0=V$ this is the direct route from $\ZFR$ in \cite{direct}.
+
+\paragraph{A lower bound for this method.} If $j$ is an elementary embedding of $\LL[s]$ into itself with $j(s)=s^-$, where $s$ is a strictly increasing sequence of ordinals, then $j$ moves $s(0)$. Its restriction to $\LL$ is a nontrivial elementary embedding of $\LL$ into itself, so $0^\#$ exists by a theorem of Kunen \cite{jech}. We do not know the exact strength of the existence of such an embedding.
+
+\paragraph{Choice.} Choice holds in $V$ and in $\LL[s]$, but fails in $(N,E)$, since $\NF$ refutes Choice \cite{specker}. The levels code only symmetric subsets.
+
+\paragraph{Formalization.} The following statement has been checked in \href{https://github.com/zaljohar/Reinhardt-to-NF/tree/measurable}{Lean~4} (\texttt{Measurable.lean}, theorem \texttt{ZR.nf\_of\_definable}): if a model of $\ZF$ has a nontrivial elementary embedding $j$ of its universe into a transitive class, definable from parameters, then there is a model of $\NF$. The Lean proof uses another model in place of $\LL[s]$. Let $M_n$ be the class of all $x$ with $x\in j^n(y)$ for some $y$, and let $W$ be the intersection of the classes $M_n$, $n\in\omega$. Then $W$ is a transitive model of $\ZF$, $j$ maps $W$ elementarily into itself, and $s\in W$. The rest of the proof is as above, with $W$ in place of $\LL[s]$. The existence of the ultrapower embedding for a measurable cardinal, and the proof through $\LL[s]$ itself, have not been formalized.
+
+\medskip
+\noindent{\small\textbf{Declaration.} This text was developed with the assistance of the AI system Claude.}
+
+\begin{thebibliography}{99}
+\setlength{\itemsep}{.28em}
+\bibitem{boffa77} M. Boffa, \href{https://doi.org/10.2307/2272122}{\emph{The consistency problem for NF}}, J. Symbolic Logic \textbf{42} (1977), 215--220.
+\bibitem{boffa88} M. Boffa, \emph{ZFJ and the Consistency Problem for NF}, Jahrbuch der Kurt G\"odel Gesellschaft, Vienna, 1988, 102--106.
+\bibitem{direct} Z. Al-Johar, \href{https://github.com/zaljohar/Reinhardt-to-NF/tree/direct}{\emph{The Direct Route from a Reinhardt Embedding to New Foundations}}, with Lean formalization, 2026.
+\bibitem{hansonproof} \href{https://github.com/zaljohar/HANSON-PROOF}{\emph{HANSON-PROOF}}, Lean formalization and papers.
+\bibitem{hanson} \href{https://github.com/zaljohar/HANSON-PROOF/blob/main/paper/boffa-zfc.pdf}{\emph{A Power-Set Shift on Scott Cardinals: Boffa's Question and the Consistency of ZF}}. Four-page AI-generated manuscript communicated by James E.~Hanson.
+\bibitem{jech} T. Jech, \emph{Set Theory}, third millennium edition, Springer, 2003. Chapters 13, 17 and 18.
+\bibitem{kunen} K. Kunen, \href{https://doi.org/10.2307/2269948}{\emph{Elementary embeddings and infinitary combinatorics}}, J. Symbolic Logic \textbf{36} (1971), 407--413.
+\bibitem{quine} W. V. Quine, \href{https://doi.org/10.1080/00029890.1937.11987928}{\emph{New Foundations for Mathematical Logic}}, Amer. Math. Monthly \textbf{44} (1937), 70--80.
+\bibitem{specker} E. P. Specker, \emph{The axiom of choice in Quine's New Foundations for Mathematical Logic}, Proc. Natl. Acad. Sci. USA \textbf{39} (1953), 972--975.
+\end{thebibliography}
+\end{document}

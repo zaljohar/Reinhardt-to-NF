@@ -18,7 +18,7 @@ from check_exports import AUDITS, audit
 
 HERE = Path(__file__).resolve().parent
 REPO = HERE.parent
-MODULES = """DirectRoute Tableau Ground Clauses TermModel Realization
+MODULES = """DirectRoute Measurable Tableau Ground Clauses TermModel Realization
 Completeness Consistency PlainZFR ScopedNF Stress Audits""".split()
 BUILD = [
     "versions",
